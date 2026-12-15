@@ -1,0 +1,273 @@
+/* @import url() FONT IMPORTS MUST ALWAYS BE AT THE VERY TOP OF THIS FILE, ABOVE THE TAILWIND IMPORT — DO NOT DELETE THIS COMMENT */
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+
+/* CRITICAL: THE FOLLOWING TAILWIND IMPORT MUST NEVER BE DELETED — DO NOT DELETE THIS COMMENT */
+@import 'tailwindcss';
+/* END TAILWIND IMPORTS — ALL OTHER CSS MUST GO BELOW THIS LINE */
+
+@source '../shared';
+
+/* Height-aware layouts: small tablets (960 × 600) and on-screen keyboards. */
+@custom-variant short (@media (max-height: 700px));
+
+/*
+  ANIMS BMS design tokens — palette taken from the supplied light-mode reference:
+  warm grey workspace, white surfaces, near-black chrome, one orange accent.
+  Functional status colours (ok / rej / amber) are the only additions.
+*/
+@theme {
+  --font-sans: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: #e6e4e1;
+  --color-surface: #ffffff;
+  --color-surface-2: #f4f3f1;
+  --color-readonly: #ecebe8;
+  --color-line: #dedbd7;
+  --color-line-strong: #c8c4bf;
+
+  --color-ink: #161616;
+  --color-ink-2: #4f4c48;
+  --color-ink-3: #7e7a75;
+
+  --color-chrome: #1a1a1a;
+  --color-rail: #262626;
+  --color-rail-hover: #333333;
+
+  --color-accent: #dd5309;
+  --color-accent-hover: #c44806;
+  --color-accent-soft: #fde8da;
+  --color-peach: #f7b08a;
+  --color-cream: #fdf2e5;
+
+  --color-ok: #1d7d46;
+  --color-ok-soft: #e7f4ec;
+  --color-rej: #c0362f;
+  --color-rej-soft: #fbeae8;
+  --color-amber: #9a6512;
+  --color-amber-soft: #fbf1dc;
+
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-canvas);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+@keyframes state-enter {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .state-enter, [role="alert"] {
+    animation: state-enter 160ms var(--ease-out-strong) both;
+  }
+
+  nav[aria-label], nav.bg-rail {
+    transition: width 180ms var(--ease-out-strong);
+  }
+
+  nav.bg-rail button {
+    transition-property: width, height, background-color, color, scale;
+  }
+
+  textarea, select, input {
+    transition-property: border-color, box-shadow, background-color;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease-out-strong);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  button:active, a:active { scale: 1; }
+}
+
+.industrial-background {
+  background-color: var(--color-canvas);
+  background-image: url('../shared/industrial-pattern.svg');
+  background-repeat: repeat;
+  background-size: 384px 384px;
+}
+
+.sign-in-shadow {
+  box-shadow: 0 3px 9px rgb(36 30 23 / 9%), 0 22px 46px -14px rgb(36 30 23 / 28%);
+}
+
+/* Native select semantics, with the browser-managed picker in the top layer. */
+.app-select {
+  border-radius: 0.95rem;
+  cursor: pointer;
+}
+
+.app-select:is(:focus-visible, :open):not([aria-invalid="true"]) {
+  border-color: #e38652;
+  box-shadow: 0 0 0 2px rgb(221 83 9 / 14%);
+  outline: none;
+}
+
+.app-select:disabled { cursor: not-allowed; }
+
+@supports (appearance: base-select) {
+  .app-select, .app-select::picker(select) { appearance: base-select; }
+  .app-select::picker-icon, .app-select option::checkmark { display: none; }
+
+  .app-select::picker(select) {
+    box-sizing: border-box;
+    min-inline-size: anchor-size(width);
+    max-inline-size: calc(100vw - 1rem);
+    max-block-size: min(18rem, 50dvh);
+    margin-block: 0.35rem;
+    padding: 0.35rem 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid rgb(36 30 23 / 8%);
+    border-radius: 0.9rem;
+    background: var(--color-surface);
+    box-shadow: 0 8px 24px rgb(36 30 23 / 10%);
+    scrollbar-width: thin;
+    scrollbar-color: #e68a57 transparent;
+  }
+
+  .app-select option {
+    padding: 0.55rem 0.9rem;
+    min-block-size: 2.5rem;
+    align-content: center;
+    color: var(--color-ink);
+    font: inherit;
+    font-weight: 500;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+
+  .app-select option:checked { background: var(--color-cream); }
+  .app-select option:focus-visible { background: var(--color-accent-soft); outline-offset: -3px; }
+  @media (hover: hover) {
+    .app-select option:hover { background: rgb(253 232 218 / 60%); }
+  }
+  @media (pointer: coarse) {
+    .app-select option { min-block-size: 2.75rem; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .app-select:open::picker(select) { animation: state-enter 140ms var(--ease-out-strong); }
+  }
+}
+
+/* Production Applications cards & animated machine illustrations */
+.production-card {
+  box-shadow: 0 1px 2px rgba(20, 20, 20, 0.02);
+  transition:
+    border-color 200ms var(--ease-out-strong),
+    transform 200ms var(--ease-out-strong),
+    box-shadow 200ms var(--ease-out-strong);
+}
+
+.production-card:hover,
+.production-card:focus-visible {
+  border-color: #df5207;
+  transform: translateY(-6px);
+  box-shadow: 0 14px 30px -14px rgba(20, 20, 20, 0.28);
+  outline: none;
+}
+
+.production-card:active {
+  transform: translateY(-1px) scale(0.985);
+  transition-duration: 90ms;
+}
+
+.production-card-visual {
+  transition: background-color 200ms var(--ease-out-strong);
+}
+
+.production-card:hover .production-card-visual,
+.production-card:focus-visible .production-card-visual {
+  background: #fff4e7;
+}
+
+.production-card-visual svg {
+  transition: transform 250ms var(--ease-out-strong);
+}
+
+.production-card:hover .production-card-visual svg,
+.production-card:focus-visible .production-card-visual svg {
+  transform: translateY(-5px) scale(1.06);
+}
+
+.production-card-arrow {
+  transition:
+    background-color 150ms var(--ease-out-strong),
+    color 150ms var(--ease-out-strong);
+}
+
+.production-card-arrow svg {
+  transition: transform 150ms var(--ease-out-strong);
+}
+
+.production-card:hover .production-card-arrow,
+.production-card:focus-visible .production-card-arrow {
+  color: #ffffff;
+  background: #df5207;
+}
+
+.production-card:hover .production-card-arrow svg,
+.production-card:focus-visible .production-card-arrow svg {
+  transform: translateX(3px);
+}
+
+.production-card .machine {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .production-card:hover .spin,
+  .production-card:focus-visible .spin { animation: machine-spin 0.45s linear infinite; }
+  .production-card:hover .plunge,
+  .production-card:focus-visible .plunge { animation: machine-plunge 0.9s ease-in-out infinite; }
+  .production-card:hover .slide,
+  .production-card:focus-visible .slide { animation: machine-slide 1.8s ease-in-out infinite alternate; }
+  .production-card:hover .feed,
+  .production-card:focus-visible .feed { animation: machine-feed 1.6s ease-in-out infinite alternate; }
+  .production-card:hover .jaw-top,
+  .production-card:focus-visible .jaw-top { animation: machine-jaw 0.24s steps(1, end) infinite; }
+  .production-card:hover .jaw-bottom,
+  .production-card:focus-visible .jaw-bottom { animation: machine-jaw-up 0.24s steps(1, end) infinite; }
+  .production-card:hover .blink,
+  .production-card:focus-visible .blink { animation: machine-blink 0.7s steps(1, end) infinite; }
+  .production-card:hover .chips,
+  .production-card:focus-visible .chips { animation: machine-chips 0.5s ease-out infinite; }
+}
+
+@keyframes machine-spin { to { transform: rotate(360deg); } }
+@keyframes machine-plunge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+@keyframes machine-slide { from { transform: translateX(-5px); } to { transform: translateX(5px); } }
+@keyframes machine-feed { from { transform: translateX(6px); } to { transform: translateX(-8px); } }
+@keyframes machine-jaw { 0% { transform: translateY(0); } 50% { transform: translateY(16px); } }
+@keyframes machine-jaw-up { 0% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
+@keyframes machine-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+@keyframes machine-chips {
+  from { transform: translate(0, 0); opacity: 1; }
+  to { transform: translate(8px, -6px); opacity: 0; }
+}

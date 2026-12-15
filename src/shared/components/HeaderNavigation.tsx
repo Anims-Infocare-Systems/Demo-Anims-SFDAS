@@ -1,0 +1,46 @@
+import React, { useEffect, useRef } from 'react'
+import { Menu } from 'lucide-react'
+
+import { openSettingsModal } from '../lib/settings'
+import { SettingsModal } from './SettingsModal'
+
+export type NavId = 'production' | 'quality' | 'logout'
+const navItems: readonly [NavId, string][] = [
+  ['production', 'Production'],
+  ['quality', 'Quality'],
+]
+
+export function HeaderNavigation({ active, onNavigate }: { active?: NavId; onNavigate: (id: NavId) => void }) {
+  const ref = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    function dismiss(event: PointerEvent) {
+      if (ref.current && !ref.current.contains(event.target as Node)) ref.current.open = false
+    }
+    document.addEventListener('pointerdown', dismiss)
+    return () => document.removeEventListener('pointerdown', dismiss)
+  }, [])
+  return (
+    <>
+      <details ref={ref} className="relative shrink-0" onKeyDown={event => {
+        if (event.key === 'Escape' && ref.current?.open) {
+          ref.current.open = false
+          ref.current.querySelector('summary')?.focus()
+        }
+      }}>
+        <summary aria-label="Navigation" className="flex size-11 cursor-pointer list-none items-center justify-center rounded-lg hover:bg-white/10 [&::-webkit-details-marker]:hidden"><Menu size={20}/></summary>
+        <nav aria-label="Application navigation" className="absolute right-0 top-full z-50 w-40 rounded-xl border border-line bg-surface p-1 text-ink shadow-lg">
+          {navItems.map(([id,label]) => <button key={id} type="button" aria-current={active===id?'page':undefined}
+            className="block min-h-11 w-full rounded-lg px-4 text-left text-sm font-semibold hover:bg-surface-2 focus-visible:bg-surface-2"
+            onClick={() => { if (ref.current) ref.current.open=false; onNavigate(id) }}>{label}</button>)}
+          <button type="button"
+            className="block min-h-11 w-full rounded-lg px-4 text-left text-sm font-semibold hover:bg-surface-2 focus-visible:bg-surface-2"
+            onClick={() => { if (ref.current) ref.current.open=false; openSettingsModal() }}>Settings</button>
+          <button type="button"
+            className="block min-h-11 w-full rounded-lg px-4 text-left text-sm font-semibold hover:bg-surface-2 focus-visible:bg-surface-2"
+            onClick={() => { if (ref.current) ref.current.open=false; onNavigate('logout') }}>Logout</button>
+        </nav>
+      </details>
+      <SettingsModal />
+    </>
+  )
+}
