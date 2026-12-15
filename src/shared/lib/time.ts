@@ -16,18 +16,17 @@ export const todayISO = () => {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
-/** '2026-05-12' → '12 May 2026' */
+/** '2026-12-15' → '15 / 12 / 2026' */
 export const formatISODate = (iso: string) => {
   const [y, m, d] = iso.split('-').map(Number)
   if (!y || !m || !d) return iso
-  return `${String(d).padStart(2, '0')} ${MONTHS[m - 1]} ${y}`
+  return `${String(d).padStart(2, '0')} / ${String(m).padStart(2, '0')} / ${y}`
 }
 
 export const formatLongDate = (d: Date) =>
-  `${DAYS[d.getDay()]}, ${String(d.getDate()).padStart(2, '0')} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`
+  `${DAYS[d.getDay()]}, ${String(d.getDate()).padStart(2, '0')} / ${String(d.getMonth() + 1).padStart(2, '0')} / ${d.getFullYear()}`
 
 export const formatClock = (d: Date) =>
   `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`

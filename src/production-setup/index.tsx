@@ -60,20 +60,33 @@ export default function ProductionSetup(props: Props) {
   const [shift, setShift] = useState(s0)
   const [machine, setMachine] = useState(m0)
   const [touched, setTouched] = useState(false)
+  const [dirty, setDirty] = useState(false)
   const [choosing, setChoosing] = useState(!m0)
+  const [leaveAction, setLeaveAction] = useState<(() => void) | null>(null)
   const [drafts, setDrafts] = useState<Record<string, JobSetup>>(() => ({ [m0]: props.details ?? initialDetails(m0) }))
   const details = drafts[machine] ?? initialDetails(machine)
 
   const update = (key: keyof JobSetup, value: string) => {
+    setDirty(true)
     setDrafts((previous) => ({ ...previous, [machine]: { ...(previous[machine] ?? initialDetails(machine)), [key]: value } }))
   }
 
   const selectRouteCard = (routeCard: string) => {
+    setDirty(true)
     const match = ROUTE_CARDS.find((rc) => rc.id === routeCard)
     setDrafts((previous) => ({
       ...previous,
       [machine]: { ...(previous[machine] ?? initialDetails(machine)), routeCard, routeQty: match?.qty ?? '' },
     }))
+  }
+
+  const requestLeave = (action?: () => void) => {
+    if (!action) return
+    if (!dirty) {
+      action()
+      return
+    }
+    setLeaveAction(() => action)
   }
 
   const machines = MACHINES.filter((m) => m.module === mod.id)
@@ -109,7 +122,7 @@ export default function ProductionSetup(props: Props) {
   }
 
   return (
-    <TabletAppShell menu={`${mod.name} · Setup`} active="production" onNavigate={onNavigate}>
+    <TabletAppShell menu={`${mod.name} · Setup`} active="production" onNavigate={(id) => requestLeave(() => onNavigate?.(id))}>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-8 py-5 short:px-5 short:py-3">
         <div className="mx-auto flex w-full max-w-[1160px] flex-col gap-5 short:gap-3">
         {/* Top bar: circular back + title on left, Machine pill on right */}
@@ -117,7 +130,7 @@ export default function ProductionSetup(props: Props) {
           <div className="flex min-w-0 items-center gap-4">
             <button
               type="button"
-              onClick={onBack}
+              onClick={() => requestLeave(onBack)}
               aria-label="Back"
               className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-xs transition-[background-color,transform] duration-150 hover:bg-accent-hover active:scale-95 short:size-9"
             >
@@ -154,10 +167,53 @@ export default function ProductionSetup(props: Props) {
               value={machine}
               invalid={touched && !machine}
               onChange={(id) => {
+                if (id !== machine) setDirty(true)
                 setMachine(id)
                 setChoosing(false)
               }}
             />
+          </div>
+        </Modal>
+
+        <Modal open={!!leaveAction} onDismiss={() => setLeaveAction(null)} className="max-w-[440px]">
+          <div className="flex flex-col items-center px-7 pb-6 pt-8 text-center short:px-6 short:pb-5 short:pt-6">
+            <svg
+              viewBox="0 0 64 58"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+              className="size-14 drop-shadow-[0_8px_16px_rgba(221,83,9,0.26)]"
+              aria-hidden="true"
+            >
+              <path
+                d="M25.67 4.71C28.48 -0.15 35.52 -0.15 38.33 4.71L62.04 45.77C64.85 50.64 61.34 56.72 55.71 56.72H8.29C2.66 56.72 -0.85 50.64 1.96 45.77L25.67 4.71Z"
+                fill="#DD5309"
+              />
+              <rect x="29.5" y="18.5" width="5" height="18" rx="2.5" fill="#FFFFFF" />
+              <circle cx="32" cy="43.5" r="2.75" fill="#FFFFFF" />
+            </svg>
+            <h2 className="mt-4 text-[21px] font-extrabold tracking-tight text-ink short:text-[19px]">
+              Unsaved production details
+            </h2>
+            <p className="mt-1.5 text-[14.5px] font-medium leading-relaxed text-ink-2">
+              You have entered details that haven&rsquo;t been started yet. Discard them or continue editing?
+            </p>
+            <div className="mt-6 grid w-full grid-cols-2 gap-3">
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  const next = leaveAction
+                  setLeaveAction(null)
+                  setDirty(false)
+                  next?.()
+                }}
+                className="w-full border-rej/35 text-rej hover:bg-rej-soft"
+              >
+                Discard
+              </Button>
+              <Button variant="primary" onClick={() => setLeaveAction(null)} className="w-full">
+                Continue
+              </Button>
+            </div>
           </div>
         </Modal>
 
@@ -166,13 +222,27 @@ export default function ProductionSetup(props: Props) {
           <section className="flex flex-col gap-4 rounded-2xl border border-line bg-surface p-6 shadow-[0_1px_3px_rgba(22,22,22,0.04)] short:gap-3 short:p-4">
             <h2 className="text-[15.5px] font-extrabold tracking-tight text-accent-hover">Shift &amp; team</h2>
             <Field label="Date" required>
-              {allowDateSelection ? <DateInput value={date} onChange={setDate} aria-label="Date" /> : <ReadOnlyValue value={formatISODate(date)} />}
+              {allowDateSelection ? (
+                <DateInput
+                  value={date}
+                  onChange={(v) => {
+                    setDirty(true)
+                    setDate(v)
+                  }}
+                  aria-label="Date"
+                />
+              ) : (
+                <ReadOnlyValue value={formatISODate(date)} />
+              )}
             </Field>
             <Field label="Shift" required>
               <SelectInput
                 aria-label="Shift"
                 value={shift}
-                onChange={(e) => setShift(e.target.value)}
+                onChange={(e) => {
+                  setDirty(true)
+                  setShift(e.target.value)
+                }}
                 invalid={touched && !shift}
                 className="[&_button]:gap-1.5 [&_button]:px-3 [&_button]:text-[14px]"
               >

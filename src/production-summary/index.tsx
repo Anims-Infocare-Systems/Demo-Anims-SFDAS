@@ -416,7 +416,7 @@ export default function ProductionSummary(props: Props) {
         </div>
       </div>
 
-      <Modal open={recordedOpen} onDismiss={() => setRecordedOpen(false)} className="max-w-[680px]">
+      <Modal open={recordedOpen} onDismiss={() => setRecordedOpen(false)} className="max-w-[760px]">
         <div className="flex items-center justify-between border-b border-line bg-surface-2 px-6 py-4">
           <h2 className="text-[18px] font-extrabold tracking-tight text-ink">Recorded Entries ({recorded.length})</h2>
           <button
@@ -435,6 +435,7 @@ export default function ProductionSummary(props: Props) {
             <table className="w-full text-left text-[13.5px]">
               <thead>
                 <tr className="border-b border-line text-[12px] font-bold text-ink-3">
+                  <th className="pb-2">Date</th>
                   <th className="pb-2">Time</th>
                   <th className="pb-2 text-right">OK</th>
                   <th className="pb-2 text-right">Mat Rej</th>
@@ -446,7 +447,8 @@ export default function ProductionSummary(props: Props) {
               <tbody>
                 {recorded.map((b) => (
                   <tr key={b.id} className="border-b border-line/60 font-semibold tabular-nums last:border-b-0">
-                    <td className="py-2.5 text-ink-2">{b.time}</td>
+                    <td className="whitespace-nowrap py-2.5 pr-4 text-ink-2">{formatISODate(b.date)}</td>
+                    <td className="whitespace-nowrap py-2.5 pr-4 text-ink-2">{formatTime12(b.time)}</td>
                     <td className="py-2.5 text-right text-ok">{b.okPcs.toLocaleString()}</td>
                     <td className="py-2.5 text-right text-rej">{b.matRejPcs.toLocaleString()}</td>
                     <td className="py-2.5 text-right text-amber">{b.macRejPcs.toLocaleString()}</td>

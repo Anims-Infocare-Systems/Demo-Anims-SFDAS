@@ -1,7 +1,9 @@
 import { useSubmission } from '../shared/lib/useSubmission'
 import { useSettings } from '../shared/lib/settings'
-import React, { useState } from 'react'
-import { AlertCircle, Delete, Eye, EyeOff, LogIn } from 'lucide-react'
+import { motionTokens } from '../shared/lib/motion'
+import React, { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AlertCircle, CheckCircle2, Delete, Eye, EyeOff, LogIn } from 'lucide-react'
 
 import { Logo } from '../shared/components/Logo'
 import { Button } from '../shared/components/Button'
@@ -10,21 +12,62 @@ import { ToastViewport, showToast } from '../shared/components/Toast'
 
 type Props = Partial<typeof args> & { onLogin?: (userId: string) => void | Promise<void> }
 
+const DEFAULT_PIN = '0000'
 const PIN_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'back'] as const
+
+type PinStatus = 'idle' | 'success' | 'error'
 
 export default function Login(props: Props) {
   const { state, userId: initialUser, onLogin } = { ...args, ...props }
   const { pinLogin } = useSettings()
+  const reduced = useReducedMotion()
   const [userId, setUserId] = useState(initialUser)
   const [password, setPassword] = useState(state === 'default' ? '' : 'password')
   const [pin, setPin] = useState('')
+  const [pinStatus, setPinStatus] = useState<PinStatus>('idle')
   const [show, setShow] = useState(false)
   const { pending, failure, run } = useSubmission()
   const signingIn = state === 'signing-in' || pending
   const [error, setError] = useState(state === 'error' ? 'Invalid User ID or password. Try again.' : '')
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current)
+    }
+  }, [])
+
+  const verifyPin = (candidate: string) => {
+    if (timerRef.current) clearTimeout(timerRef.current)
+    if (!userId.trim()) {
+      setError('Enter your User ID.')
+      showToast('Enter your User ID.')
+      return
+    }
+    if (candidate === DEFAULT_PIN) {
+      setError('')
+      setPinStatus('success')
+      timerRef.current = setTimeout(() => {
+        void run(() => onLogin?.(userId.trim()))
+      }, reduced ? 80 : 450)
+    } else {
+      setPinStatus('error')
+      setError('Incorrect PIN. Try again.')
+      showToast('Incorrect PIN. Try again.')
+      timerRef.current = setTimeout(() => {
+        setPin('')
+        setPinStatus('idle')
+      }, 600)
+    }
+  }
 
   const pressPinKey = (key: string) => {
-    if (signingIn) return
+    if (signingIn || pinStatus === 'success') return
+    if (pinStatus === 'error') {
+      if (timerRef.current) clearTimeout(timerRef.current)
+      setPinStatus('idle')
+      setPin('')
+    }
     if (error) setError('')
     if (key === 'clear') {
       setPin('')
@@ -34,12 +77,18 @@ export default function Login(props: Props) {
       setPin((prev) => prev.slice(0, -1))
       return
     }
-    setPin((prev) => (prev.length < 4 ? prev + key : prev))
+    const base = pinStatus === 'error' ? '' : pin
+    if (base.length >= 4) return
+    const next = base + key
+    setPin(next)
+    if (next.length === 4) {
+      timerRef.current = setTimeout(() => verifyPin(next), 140)
+    }
   }
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (signingIn) return
+    if (signingIn || pinStatus === 'success') return
     if (pinLogin) {
       if (!userId.trim() || pin.length < 4) {
         const msg =
@@ -49,10 +98,16 @@ export default function Login(props: Props) {
               ? 'Enter your User ID.'
               : 'Enter a 4-digit PIN.'
         setError(msg)
+        setPinStatus('error')
         showToast(msg)
+        if (timerRef.current) clearTimeout(timerRef.current)
+        timerRef.current = setTimeout(() => setPinStatus('idle'), 500)
         return
       }
-    } else if (!userId.trim() || !password) {
+      verifyPin(pin)
+      return
+    }
+    if (!userId.trim() || !password) {
       const msg = !userId.trim() && !password ? 'Enter your User ID and password.' : !userId.trim() ? 'Enter your User ID.' : 'Enter your password.'
       setError(msg)
       showToast(msg)
@@ -70,7 +125,7 @@ export default function Login(props: Props) {
         <form onSubmit={submit} className="w-full rounded-2xl bg-surface p-7 short:p-5 sign-in-shadow">
           <h1 className="text-[22px] font-bold tracking-tight text-ink short:text-[20px]">Operator sign in</h1>
           <p className="mt-1 text-[14px] font-medium text-ink-3">
-            {pinLogin ? 'Enter your User ID and any 4-digit PIN.' : 'Use the ID on your employee badge.'}
+            {pinLogin ? 'Enter your User ID and 4-digit PIN (default 0000).' : 'Use the ID on your employee badge.'}
           </p>
 
           <div className="mt-5 flex flex-col gap-4 short:mt-3 short:gap-2.5">
@@ -86,9 +141,9 @@ export default function Login(props: Props) {
             </Field>
 
             {pinLogin ? (
-              <div className="flex flex-col gap-2.5 short:gap-2">
+              <div className="flex flex-col gap-3 short:gap-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[13px] font-semibold text-ink-2">4-Digit PIN</span>
+                  <span className="text-[13px] font-semibold text-ink-2">Enter PIN</span>
                   <button
                     type="button"
                     onClick={() => setShow((s) => !s)}
@@ -100,10 +155,19 @@ export default function Login(props: Props) {
                   </button>
                 </div>
 
-                <div
+                {/* Animated PIN indicator rail */}
+                <motion.div
                   role="group"
                   aria-label="4-Digit PIN"
                   tabIndex={0}
+                  animate={
+                    pinStatus === 'error' && !reduced
+                      ? { x: [0, -10, 10, -8, 8, -4, 4, 0] }
+                      : pinStatus === 'success' && !reduced
+                        ? { scale: [1, 1.03, 1] }
+                        : { x: 0, scale: 1 }
+                  }
+                  transition={pinStatus === 'error' ? { duration: 0.42, ease: 'easeInOut' } : motionTokens.spring}
                   onKeyDown={(e) => {
                     if (/^\d$/.test(e.key)) {
                       e.preventDefault()
@@ -113,49 +177,94 @@ export default function Login(props: Props) {
                       pressPinKey('back')
                     }
                   }}
-                  className="grid grid-cols-4 gap-2.5 outline-none"
+                  className={`flex h-13 items-center justify-center gap-5 rounded-xl border-2 px-5 outline-none transition-colors duration-200 short:h-11 ${
+                    pinStatus === 'error'
+                      ? 'border-rej bg-rej-soft'
+                      : pinStatus === 'success'
+                        ? 'border-ok bg-ok-soft'
+                        : 'border-line bg-surface-2/70 focus-within:border-accent'
+                  }`}
                 >
                   {[0, 1, 2, 3].map((idx) => {
                     const digit = pin[idx]
-                    const isCurrent = idx === pin.length && pin.length < 4
-                    const hasError = !!error && pin.length < 4
+                    const filled = digit !== undefined
+                    const isCurrent = idx === pin.length && pin.length < 4 && pinStatus === 'idle'
                     return (
-                      <div
+                      <motion.div
                         key={idx}
-                        className={`flex h-12 items-center justify-center rounded-xl border-2 text-[22px] font-extrabold tabular-nums transition-colors duration-150 short:h-10 ${
-                          hasError
-                            ? 'border-rej bg-rej-soft text-rej'
-                            : isCurrent
-                              ? 'border-accent bg-surface text-ink'
-                              : digit
-                                ? 'border-line-strong bg-surface-2 text-ink'
-                                : 'border-line bg-surface-2/60 text-ink-3'
-                        }`}
+                        animate={
+                          filled && !reduced
+                            ? { scale: [0.75, 1.15, 1] }
+                            : { scale: 1 }
+                        }
+                        transition={{ duration: 0.16, ease: motionTokens.ease }}
+                        className="flex size-7 items-center justify-center"
                       >
-                        {digit ? (show ? digit : '•') : ''}
-                      </div>
+                        {show && filled ? (
+                          <span
+                            className={`text-[20px] font-extrabold tabular-nums ${
+                              pinStatus === 'error' ? 'text-rej' : pinStatus === 'success' ? 'text-ok' : 'text-ink'
+                            }`}
+                          >
+                            {digit}
+                          </span>
+                        ) : (
+                          <span
+                            className={`block rounded-full transition-all duration-150 ${
+                              filled
+                                ? pinStatus === 'error'
+                                  ? 'size-3.5 bg-rej'
+                                  : pinStatus === 'success'
+                                    ? 'size-3.5 bg-ok'
+                                    : 'size-3.5 bg-accent'
+                                : isCurrent
+                                  ? 'size-3 border-2 border-accent bg-surface'
+                                  : 'size-2.5 bg-line-strong'
+                            }`}
+                          />
+                        )}
+                      </motion.div>
                     )
                   })}
-                </div>
+                </motion.div>
 
-                <div className="grid grid-cols-3 gap-2 pt-0.5 short:gap-1.5">
+                {/* Status feedback banner */}
+                <AnimatePresence mode="wait">
+                  {pinStatus === 'success' && (
+                    <motion.div
+                      key="pin-ok"
+                      initial={reduced ? { opacity: 1 } : { opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      className="flex items-center justify-center gap-1.5 text-[13px] font-bold text-ok"
+                    >
+                      <CheckCircle2 className="size-4" aria-hidden="true" />
+                      PIN verified — signing in…
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+
+                {/* Tactile Keypad */}
+                <div className="grid grid-cols-3 gap-2.5 short:gap-1.5">
                   {PIN_KEYS.map((k) => (
-                    <button
+                    <motion.button
                       key={k}
                       type="button"
-                      disabled={signingIn}
+                      disabled={signingIn || pinStatus === 'success'}
+                      whileTap={reduced || signingIn || pinStatus === 'success' ? undefined : { scale: 0.94 }}
+                      transition={motionTokens.spring}
                       onClick={() => pressPinKey(k)}
                       aria-label={k === 'back' ? 'Backspace' : k === 'clear' ? 'Clear' : k}
-                      className="flex h-11 items-center justify-center rounded-xl bg-surface-2 text-[19px] font-bold tabular-nums text-ink transition-[background-color,color,transform] duration-100 hover:bg-readonly focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:scale-[0.96] active:bg-accent active:text-white disabled:opacity-45 short:h-9 short:text-[17px]"
+                      className="flex h-11 items-center justify-center rounded-xl border border-line bg-surface text-[19px] font-extrabold tabular-nums text-ink shadow-[0_1px_2px_rgba(22,22,22,0.04)] transition-colors duration-100 hover:border-line-strong hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:border-accent active:bg-accent active:text-white disabled:opacity-45 short:h-9 short:text-[17px]"
                     >
                       {k === 'back' ? (
                         <Delete className="size-5" aria-hidden="true" />
                       ) : k === 'clear' ? (
-                        <span className="text-[13.5px] font-semibold">Clear</span>
+                        <span className="text-[13px] font-bold text-ink-2">Clear</span>
                       ) : (
                         k
                       )}
-                    </button>
+                    </motion.button>
                   ))}
                 </div>
               </div>

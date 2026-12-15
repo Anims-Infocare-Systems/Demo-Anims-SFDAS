@@ -182,7 +182,7 @@ export function DateInput({
     setOpen(false)
   }
 
-  const displayText = selectedDate ? (pastOnly ? format(selectedDate, 'dd/MM/yyyy') : formatISODate(value)) : placeholder
+  const displayText = selectedDate ? (pastOnly ? format(selectedDate, 'dd / MM / yyyy') : formatISODate(value)) : placeholder
 
   return (
     <div ref={rootRef} className={twMerge('relative min-w-0', className)}>
