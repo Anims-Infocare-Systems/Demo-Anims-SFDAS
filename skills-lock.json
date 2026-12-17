@@ -1,0 +1,327 @@
+{
+  "skills": {
+    "aspnet-core": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "5d43570aa63986051db84919b6b0dfcb8e5d51b7464021f337ef3b00e1acea4d",
+      "skillPath": "skills/.curated/aspnet-core/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "chatgpt-apps": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "5135c59cb882574a624aeb1ccd2ae310a43a126110788fc5b2dd22bad2f41ae0",
+      "skillPath": "skills/.curated/chatgpt-apps/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "cli-creator": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "3ae4c38186d63e82560469b401eb2d37375443fb4e698eaf617d182a57b9984a",
+      "skillPath": "skills/.curated/cli-creator/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "cloudflare-deploy": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "ec8b2e99a744f77058854f0bd466c7f47aca7ebd4ac41fc9444e4ff1899b21c3",
+      "skillPath": "skills/.curated/cloudflare-deploy/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "define-goal": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "93ec54e249fb0507a152102a8b6aeade5d607b359f5e863bc97291044e508416",
+      "skillPath": "skills/.curated/define-goal/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "figma": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "1b247160a9e67d9314dd859ceae09811d3eba4bef72a062050336a307190c333",
+      "skillPath": "skills/.curated/figma/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "figma-code-connect-components": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "26b980c41662674204d965513193029dd53717e4972583c275918d05232c87c4",
+      "skillPath": "skills/.curated/figma-code-connect-components/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "figma-create-design-system-rules": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "86d249347a8b809296ab48d3079c14eb0500040cf52363812a9f44be650b060e",
+      "skillPath": "skills/.curated/figma-create-design-system-rules/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "figma-create-new-file": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "01c368d75004ed016f8fbffaceb358a9a16681f375dc617707496c03bd6fcefe",
+      "skillPath": "skills/.curated/figma-create-new-file/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "figma-generate-design": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "213f9c136c1a0303c1ca4879d618d5e871432f078cb394d74f6bf8bc7db1aa4e",
+      "skillPath": "skills/.curated/figma-generate-design/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "figma-generate-library": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "b039792fee01202356344d9b0ecbe5795a34f950c9f7afb47ba255b2fda3e820",
+      "skillPath": "skills/.curated/figma-generate-library/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "figma-implement-design": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "3e792a0263d69dbf9fcfa80a86febde1c8411e44dac2323a0b7dbed0a90e9f84",
+      "skillPath": "skills/.curated/figma-implement-design/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "figma-use": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "5c17c24cded0e64f4a5ad601b39a2349fadbe3ed96bcace977b7f88b7c5f327d",
+      "skillPath": "skills/.curated/figma-use/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "frontend-design": {
+      "commit": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "computedHash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c",
+      "skillPath": "skills/frontend-design/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    },
+    "gh-address-comments": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "1132a78ce1d7a0f6500fff8367ed9e51f0197ef423a10ebbaa64f4b70f5241fe",
+      "skillPath": "skills/.curated/gh-address-comments/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "gh-fix-ci": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "c937071ab3bf10c67ce9ca4152f318de0d9fbb5a24e2652a7e7d5a760bbc31be",
+      "skillPath": "skills/.curated/gh-fix-ci/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "hatch-pet": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "0fc18ccb58eb572a5c3bfc40c6ec86e06b6b9a952c44c1f06ba009f318f2a8dc",
+      "skillPath": "skills/.curated/hatch-pet/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "imagegen": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "350968bf5dda3bf1261fe5c6af570ca79cf25252cbb3ddd0d5dfe91cd516885d",
+      "skillPath": "skills/.system/imagegen/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "jupyter-notebook": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "1c916a3da1adb570021712959aa51f992ed8f9c1de50b79f5eca43fffb0a2c4e",
+      "skillPath": "skills/.curated/jupyter-notebook/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "linear": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "ef1f541752085c2c7a2f215b0ef7207b0a0f18bf6a78ed303f796a073eddb383",
+      "skillPath": "skills/.curated/linear/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "migrate-to-codex": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "a6a5a055fa3355a98e19ac4c2b32c1d7d9760888ceb49800818b19ee621cb4f7",
+      "skillPath": "skills/.curated/migrate-to-codex/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "netlify-deploy": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "ae7aa1d047eb76d9cfef39ba6770ba3d2256299afc75a8b6578823604900341e",
+      "skillPath": "skills/.curated/netlify-deploy/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "notion-knowledge-capture": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "8be4eded07a5c647daaf6577a9c3e6567a7466d90ecbc5de7a910117911bbdba",
+      "skillPath": "skills/.curated/notion-knowledge-capture/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "notion-meeting-intelligence": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "1a9a8031d2f3aded9f3ad5023c2d71794365714cee07426fcd369f1f1fa81b1a",
+      "skillPath": "skills/.curated/notion-meeting-intelligence/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "notion-research-documentation": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "c793298aa23b601de7c8c28285b65b7e1a44b0bd6bf538ede92f9356f562e480",
+      "skillPath": "skills/.curated/notion-research-documentation/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "notion-spec-to-implementation": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "d05508db744cc8896cb1d015c28d90a1e17fd006503f2e679393116b770087b8",
+      "skillPath": "skills/.curated/notion-spec-to-implementation/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "openai-docs": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "836d1fec6c7c5460feb082fd9c86725cbe10486e009e1a3e9e8ebf877a33edd5",
+      "skillPath": "skills/.curated/openai-docs/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "pdf": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "e6c5704d48364f983709592c62c418bbf3889649c191f941bd2a699076325929",
+      "skillPath": "skills/.curated/pdf/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "playwright": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "d4ba899ecfb8c4b72c52bf11527e308ae07427483380feae0d518ea7d09bb844",
+      "skillPath": "skills/.curated/playwright/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "playwright-interactive": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "a45c76fddc77f2153cce237542fe29da65eb5b9348ec871c59306f34196e7838",
+      "skillPath": "skills/.curated/playwright-interactive/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "plugin-creator": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "9ccf39c7e156981651bb670e31c3ebc5906ec74eb66cec563f632450562f1247",
+      "skillPath": "skills/.system/plugin-creator/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "render-deploy": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "562f1a260d2693f748a8aef9cec7bf1f8a73fa535a398927b04f90c8dff910d7",
+      "skillPath": "skills/.curated/render-deploy/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "screenshot": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "49b92dd1ff0be39b21f337ea2ecc1dd4f6ba26f4c385faf6ae96b13b03812443",
+      "skillPath": "skills/.curated/screenshot/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "security-best-practices": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "f3a018deca655724357a5576d36026b78f174a97094d42d3ef5f7ff08c9c1f27",
+      "skillPath": "skills/.curated/security-best-practices/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "security-ownership-map": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "1d44da34f8809d4a9a94cda4b5e29d20b46817b72c158ee93ddaf58cc1a0cb4f",
+      "skillPath": "skills/.curated/security-ownership-map/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "security-threat-model": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "6d66f27a8e4353f49264547acf4e541efd835f2e3a2d91f5a43e2104be5bd65e",
+      "skillPath": "skills/.curated/security-threat-model/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "sentry": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "baae6af0387641b8d748a7dacf92deec89d301a3f6e1694298cb8489e315e556",
+      "skillPath": "skills/.curated/sentry/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "skill-creator": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "a617b59ca9bc4cf6e15744b6fe4896f1408eac4c1c2d072cc066f720148b59e0",
+      "skillPath": "skills/.system/skill-creator/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "skill-installer": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "4fdab83b02aaa53784b7fce67785ece68ed0cbf69b2e71989aebb824921a632d",
+      "skillPath": "skills/.system/skill-installer/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "speech": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "350ecd500235f3dc76abf03605cc4aff933661d9cb323fc460d9e24f7bee27b4",
+      "skillPath": "skills/.curated/speech/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "transcribe": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "af633f8a0a8c4d2a8694d17c6ff4ed5c5afbe71197bd387d8f8563b2b8b7b47e",
+      "skillPath": "skills/.curated/transcribe/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "ui-ux-pro-max": {
+      "commit": "8b1c52645dde6310ec1e2635b26ee59cd54a28c1",
+      "computedHash": "a05b1e73d66195a9cc5fb3136c4a6d038e57c8033c69bd5319473b8b03f4d68c",
+      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
+      "source": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "sourceType": "github"
+    },
+    "vercel-deploy": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "4270496a790a494375a425ee4bdf2925c512e9956f7dd6b6531bc944a1a33442",
+      "skillPath": "skills/.curated/vercel-deploy/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "web-design-guidelines": {
+      "commit": "18e8440f8e9eebe072fe1617bf19af957e942a97",
+      "computedHash": "5994e4cfd86144903d2ba750f862b9e36af15e3297aac983679e347b99f6cb71",
+      "skillPath": "skills/web-design-guidelines/SKILL.md",
+      "source": "vercel-labs/agent-skills",
+      "sourceType": "github"
+    },
+    "winui-app": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "9432aff0900c439e989f1d33e09f484a705a7843efde52963238ef85113fedfe",
+      "skillPath": "skills/.curated/winui-app/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    },
+    "yeet": {
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
+      "computedHash": "b52fb4ea1f9446b62331da9522c0e89e78c6440a82604e2bf0217550ef0e114e",
+      "skillPath": "skills/.curated/yeet/SKILL.md",
+      "source": "openai/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
