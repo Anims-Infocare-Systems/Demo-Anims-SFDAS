@@ -103,11 +103,13 @@ export function Inspection({
   records,
   save,
   close,
+  leaveRef,
 }: {
   initial: Card
   records: Card[]
   save: (items: Card[], bulk: boolean) => void | Promise<void>
   close: () => void
+  leaveRef?: React.MutableRefObject<((action: () => void) => void) | null>
 }) {
   const eligible = records.filter((r) => r.status !== 'cleared' && r.componentNo === initial.componentNo)
   const [ids, select] = useState([initial.entryNo])
@@ -123,6 +125,16 @@ export function Inspection({
   const [message, notify] = useState<string | string[]>(''),
     [busy, lock] = useState(false)
   const [done, confirm] = useState(false)
+  const [leaveAction, setLeaveAction] = useState<(() => void) | null>(null)
+  const dirty = Object.keys(drafts).length > 0
+  const requestLeave = (action: () => void) => {
+    if (dirty && !done) {
+      setLeaveAction(() => action)
+    } else {
+      action()
+    }
+  }
+  if (leaveRef) leaveRef.current = requestLeave
   const selected = ids.map((key) => records.find((r) => r.entryNo === key)!).filter(Boolean)
   const card = selected.find((r) => r.entryNo === id) ?? selected[0] ?? initial
   const get = (r: Card): Pieces => drafts[r.entryNo] ?? r.inspection?.pieces ?? {}
@@ -210,6 +222,11 @@ export function Inspection({
         }
       })
       await save(updates, bulk)
+      setDrafts((prev) => {
+        const next = { ...prev }
+        for (const u of updates) delete next[u.entryNo]
+        return next
+      })
       const rest = ids.filter((key) => !updates.some((r) => r.entryNo === key))
       if (rest.length) choose(rest)
       else confirm(true)
@@ -253,7 +270,7 @@ export function Inspection({
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={close}
+            onClick={() => requestLeave(close)}
             aria-label="Back"
             className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-white shadow-xs transition-[background-color,transform] duration-150 hover:bg-accent-hover active:scale-95"
           >
@@ -264,7 +281,7 @@ export function Inspection({
             View Drawing
           </Button>
         </div>
-        <section className="qc-info">
+        <section className="qc-info mt-[10px]">
           <div className="qc-line">
             <Heading>Routecard &amp; Component Details</Heading>
             {selected.length > 0 && (
@@ -686,6 +703,48 @@ export function Inspection({
           </form>
         </Modal>
       )}
+      <Modal open={!!leaveAction} onDismiss={() => setLeaveAction(null)} className="max-w-[440px]">
+        <div className="flex flex-col items-center px-7 pb-6 pt-8 text-center short:px-6 short:pb-5 short:pt-6">
+          <svg
+            viewBox="0 0 64 58"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            className="size-14 drop-shadow-[0_8px_16px_rgba(221,83,9,0.26)]"
+            aria-hidden="true"
+          >
+            <path
+              d="M25.67 4.71C28.48 -0.15 35.52 -0.15 38.33 4.71L62.04 45.77C64.85 50.64 61.34 56.72 55.71 56.72H8.29C2.66 56.72 -0.85 50.64 1.96 45.77L25.67 4.71Z"
+              fill="#DD5309"
+            />
+            <rect x="29.5" y="18.5" width="5" height="18" rx="2.5" fill="#FFFFFF" />
+            <circle cx="32" cy="43.5" r="2.75" fill="#FFFFFF" />
+          </svg>
+          <h2 className="mt-4 text-[21px] font-extrabold tracking-tight text-ink short:text-[19px]">
+            Unsaved inspection details
+          </h2>
+          <p className="mt-2 text-[14.5px] font-medium leading-relaxed text-ink-2">
+            You have entered details that haven’t been submitted yet. Discard them or continue editing?
+          </p>
+
+          <div className="mt-6 grid w-full grid-cols-2 gap-2 short:mt-5">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                const action = leaveAction
+                setLeaveAction(null)
+                setDrafts({})
+                action?.()
+              }}
+              className="h-11 short:h-10 px-3 text-[14.5px] border-rej/35 text-rej hover:border-rej/50 hover:bg-rej-soft"
+            >
+              Discard Changes
+            </Button>
+            <Button variant="primary" className="h-11 short:h-10 px-3 text-[14.5px] font-bold" onClick={() => setLeaveAction(null)}>
+              Continue Editing
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </main>
   )
 }

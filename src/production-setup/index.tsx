@@ -997,11 +997,11 @@ export default function ProductionSetup(props: Props) {
                 setDirty(false)
                 action?.()
               }}
-              className="h-9 short:h-9 px-3 text-[14px] border-rej/35 text-rej hover:border-rej/50 hover:bg-rej-soft"
+              className="h-11 short:h-10 px-3 text-[14.5px] border-rej/35 text-rej hover:border-rej/50 hover:bg-rej-soft"
             >
               Discard Changes
             </Button>
-            <Button variant="primary" className="h-9 short:h-9 px-3 text-[14px] font-bold" onClick={() => setLeaveAction(null)}>
+            <Button variant="primary" className="h-11 short:h-10 px-3 text-[14.5px] font-bold" onClick={() => setLeaveAction(null)}>
               Continue Editing
             </Button>
           </div>

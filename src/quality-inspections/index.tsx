@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react'
+import React, { useMemo, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowRight, ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
 
@@ -45,6 +45,7 @@ export default function QualityInspectionList(props: Props) {
   const [page, setPage] = useState(1)
 
   const [localActive, setLocalActive] = useState<string | undefined>(undefined)
+  const leaveRef = useRef<((action: () => void) => void) | null>(null)
   const activeNo = p.activeEntryNo ?? localActive
   const active = records.find((r) => r.entryNo === activeNo)
 
@@ -73,8 +74,8 @@ export default function QualityInspectionList(props: Props) {
   }
 
   if(active && (p.state==='inspection'||(!p.onClearInspection&&localActive)))return <div className="opening-screen industrial-background h-screen">
-    <Header menu="" active="quality" employee={p.employee} onNavigate={p.onNavigate}/>
-    <Inspection initial={active} records={records} close={p.onCloseModal??(()=>setLocalActive(undefined))}
+    <Header menu="" active="quality" employee={p.employee} onNavigate={p.onNavigate ? (id) => (leaveRef.current ? leaveRef.current(() => p.onNavigate?.(id)) : p.onNavigate?.(id)) : undefined}/>
+    <Inspection initial={active} records={records} leaveRef={leaveRef} close={p.onCloseModal??(()=>setLocalActive(undefined))}
       save={p.onSaveInspection??(items=>setLocal(rs=>rs.map(r=>items.find(i=>i.entryNo===r.entryNo)??r)))}/>
     <GlobalNumericKeypad/><GlobalVirtualKeyboard/>
   </div>
