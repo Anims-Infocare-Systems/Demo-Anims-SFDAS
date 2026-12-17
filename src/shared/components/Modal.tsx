@@ -1,4 +1,5 @@
 import { motionTokens, useReveal } from '../lib/motion'
+import { useOverlayShift } from '../lib/inputOverlay'
 import React from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { twMerge } from 'tailwind-merge'
@@ -17,6 +18,7 @@ export function Modal({
 }) {
   const reduce = useReducedMotion()
   const reveal = useReveal(8)
+  const { target, shiftY } = useOverlayShift()
   return (
     <AnimatePresence>
       {open && (
@@ -28,17 +30,23 @@ export function Modal({
           transition={{ duration: reduce ? 0 : motionTokens.enter }}
           onClick={(e) => e.target === e.currentTarget && onDismiss?.()}
         >
-          <motion.div
-            role="dialog"
-            aria-modal="true"
-            {...reveal}
-            className={twMerge(
-              'flex max-h-full w-full flex-col overflow-hidden rounded-2xl bg-surface shadow-[0_24px_64px_rgba(0,0,0,0.25)]',
-              className,
-            )}
+          <div
+            className="flex max-h-full w-full justify-center transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
+            style={target === 'modal' && shiftY !== 0 ? { transform: `translateY(${shiftY}px)` } : undefined}
+            onClick={(e) => e.target === e.currentTarget && onDismiss?.()}
           >
-            {children}
-          </motion.div>
+            <motion.div
+              role="dialog"
+              aria-modal="true"
+              {...reveal}
+              className={twMerge(
+                'flex max-h-full w-full flex-col overflow-hidden rounded-2xl bg-surface shadow-[0_24px_64px_rgba(0,0,0,0.25)]',
+                className,
+              )}
+            >
+              {children}
+            </motion.div>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>

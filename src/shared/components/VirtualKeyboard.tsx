@@ -1,7 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion, useDragControls } from 'framer-motion'
+import { createPortal } from 'react-dom'
+import { AnimatePresence, motion, useDragControls, useMotionValue } from 'framer-motion'
 import { ArrowBigUp, ArrowBigUpDash, ChevronLeft, ChevronRight, CornerDownLeft, Delete, GripHorizontal, X } from 'lucide-react'
 import { twMerge } from 'tailwind-merge'
+
+import { useOverlayPlacement } from '../lib/inputOverlay'
 
 type Layer = 'letters' | 'numbers' | 'symbols'
 type Shift = 'off' | 'once' | 'lock'
@@ -15,6 +18,8 @@ type Shift = 'off' | 'once' | 'lock'
  */
 export function VirtualKeyboard({
   open,
+  activeEl = null,
+  isPassword = false,
   label,
   value,
   maxLength = 250,
@@ -25,6 +30,8 @@ export function VirtualKeyboard({
   className,
 }: {
   open: boolean
+  activeEl?: HTMLElement | null
+  isPassword?: boolean
   label: string
   value: string
   maxLength?: number
@@ -39,7 +46,17 @@ export function VirtualKeyboard({
   const [cursor, setCursor] = useState(value.length)
   const lastShiftTap = useRef(0)
   const area = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const drag = useDragControls()
+  const dragX = useMotionValue(0)
+  const dragY = useMotionValue(0)
+  const overlayPos = useOverlayPlacement({
+    open,
+    kind: 'text',
+    activeEl,
+    overlayRef: panelRef,
+    fallbackSize: { width: 760, height: 340 },
+  })
 
   useEffect(() => {
     if (!open) return
@@ -47,8 +64,10 @@ export function VirtualKeyboard({
     setCursor(c)
     setLayer('letters')
     setShift(startsSentence(value, c) ? 'once' : 'off')
+    dragX.set(0)
+    dragY.set(0)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
+  }, [open, activeEl])
 
   const pos = Math.min(cursor, value.length)
 
@@ -93,31 +112,41 @@ export function VirtualKeyboard({
   const upper = shift !== 'off'
   const rows = layer === 'letters' ? LETTERS : layer === 'numbers' ? NUMBERS : SYMBOLS
   const count = value.length
+  const displayValue = isPassword ? '•'.repeat(value.length) : value
 
-  return (
+  const overlay = (
     <AnimatePresence>
       {open && (
         <motion.div
           ref={area}
           initial={{ opacity: 1 }}
           exit={{ opacity: 1, transition: { duration: 0.16 } }}
-          className="pointer-events-none fixed inset-2 z-[60] flex items-end justify-center sm:inset-4"
+          className="pointer-events-none fixed inset-2 z-[60] sm:inset-4"
         >
           <motion.div
+            ref={panelRef}
             role="dialog"
             aria-label={`${label} keyboard`}
+            data-virtual-keyboard="true"
             drag
             dragControls={drag}
             dragListener={false}
             dragMomentum={false}
             dragConstraints={area}
             dragElastic={0.05}
+            style={{
+              x: dragX,
+              y: dragY,
+              left: overlayPos?.left ?? 0,
+              top: overlayPos?.top ?? 0,
+              visibility: overlayPos ? 'visible' : 'hidden',
+            }}
             initial={{ opacity: 0, y: 24, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 16, scale: 0.97, transition: { duration: 0.16 } }}
             transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
             className={twMerge(
-              'pointer-events-auto w-full max-w-[760px] select-none rounded-2xl bg-chrome px-2 pb-2 pt-1 text-white shadow-[0_24px_60px_-8px_rgba(0,0,0,0.45),0_0_0_1px_rgba(255,255,255,0.06)] sm:px-3 sm:pb-3',
+              'pointer-events-auto fixed w-[min(760px,calc(100vw-24px))] select-none rounded-2xl bg-chrome px-2 pb-2 pt-1 text-white shadow-[0_24px_60px_-8px_rgba(0,0,0,0.45),0_0_0_1px_rgba(255,255,255,0.06)] transition-[left,top] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] sm:px-3 sm:pb-3',
               className,
             )}
           >
@@ -141,11 +170,11 @@ export function VirtualKeyboard({
                     onClick={() => setCursor(value.length)}
                     className="max-h-[64px] min-h-[44px] overflow-y-auto whitespace-pre-wrap break-words rounded-lg bg-white/8 px-3 py-2.5 text-[16px] font-medium leading-snug short:max-h-[48px] short:min-h-[40px] short:py-2"
                   >
-                    {value ? (
+                    {displayValue ? (
                       <>
-                        {value.slice(0, pos)}
+                        {displayValue.slice(0, pos)}
                         <Caret />
-                        {value.slice(pos)}
+                        {displayValue.slice(pos)}
                       </>
                     ) : (
                       <>
@@ -248,6 +277,9 @@ export function VirtualKeyboard({
       )}
     </AnimatePresence>
   )
+
+  if (typeof document === 'undefined') return overlay
+  return createPortal(overlay, document.body)
 }
 
 function Key({

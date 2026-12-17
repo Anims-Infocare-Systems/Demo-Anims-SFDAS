@@ -22,9 +22,10 @@ export function MachineSelector({
   const reduced = useReducedMotion()
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 short:gap-2">
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[12.5px] font-semibold text-ink-2">
-        <Legend swatch="border-2 border-line-strong bg-surface" label="Available" />
-        <Legend swatch="border-2 border-line-strong bg-cream" label="Plan available" />
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] font-semibold text-ink-2">
+        <Legend swatch="border-2 border-line-strong bg-surface" label="Idle" />
+        <Legend swatch="border-2 border-ok bg-ok-soft" label="Running" />
+        <Legend swatch="border-2 border-accent/50 bg-surface" label="Plan available" />
         <Legend swatch="border-2 border-accent bg-accent-soft" label="Selected" />
         <Legend swatch="bg-readonly" label="Unavailable" />
         {invalid && <span className="ml-auto text-rej">Select a machine</span>}
@@ -36,6 +37,7 @@ export function MachineSelector({
           const off = m.status === 'unavailable'
           const plan = m.status === 'plan'
           const runningFrom = running?.[m.id]
+          const isRunning = !off && !!runningFrom
           return (
             <motion.button
               key={m.id}
@@ -46,27 +48,38 @@ export function MachineSelector({
               disabled={off}
               onClick={() => onChange(m.id)}
               aria-pressed={selected}
-              className={`relative flex h-[84px] flex-col justify-between rounded-xl border-2 px-3.5 py-3 text-left transition-[border-color,background-color] duration-150 ease-[var(--ease-out-strong)] short:h-[72px] short:py-2.5 ${
+              className={`relative flex h-[84px] flex-col justify-between rounded-xl border-2 px-3 py-3 text-left transition-[border-color,background-color,box-shadow] duration-150 ease-[var(--ease-out-strong)] short:h-[72px] short:py-2.5 ${
                 selected
-                  ? 'border-accent bg-accent-soft'
+                  ? 'border-accent bg-accent-soft ring-2 ring-accent/25'
                   : off
                     ? 'cursor-not-allowed border-transparent bg-readonly'
-                    : plan
-                      ? 'border-line bg-cream hover:border-line-strong'
-                      : 'border-line bg-surface hover:border-line-strong'
+                    : isRunning
+                      ? 'border-ok bg-ok-soft/65 hover:border-ok'
+                      : plan
+                        ? 'border-line-strong bg-surface hover:border-accent/60'
+                        : 'border-line bg-surface hover:border-line-strong'
               }`}
             >
               <span className={`text-[18px] font-extrabold tracking-tight tabular-nums ${off ? 'text-ink-3' : 'text-ink'}`}>{m.id}</span>
               {off ? (
-                <span className="flex items-center gap-1 text-[12px] font-semibold text-ink-3">
-                  <Wrench className="size-3.5" /> {m.note ?? 'Unavailable'}
+                <span className="flex items-center gap-1 whitespace-nowrap text-[12px] font-semibold text-ink-3">
+                  <Wrench className="size-3.5 shrink-0" />
+                  <span className="truncate">{m.note ?? 'Unavailable'}</span>
                 </span>
-              ) : runningFrom ? (
-                <span className="text-[12.5px] font-semibold text-accent">Running {runningFrom}</span>
+              ) : isRunning ? (
+                <span className="inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-md bg-ok px-1.5 py-0.5 text-[11px] font-bold text-white">
+                  <span className="size-1.5 shrink-0 rounded-full bg-white" aria-hidden="true" />
+                  <span className="truncate">Running · {runningFrom}</span>
+                </span>
               ) : plan ? (
-                <span className="w-fit rounded-md bg-accent px-1.5 py-0.5 text-[11.5px] font-bold text-white">Plan Available</span>
+                <span className="w-fit whitespace-nowrap rounded-md bg-accent px-2 py-0.5 text-[11.5px] font-bold text-white">
+                  Plan Available
+                </span>
               ) : (
-                <span className="text-[12px] font-semibold text-ink-3">No plan · Available</span>
+                <span className="inline-flex w-fit items-center gap-1.5 whitespace-nowrap rounded-md bg-chrome px-2 py-0.5 text-[11.5px] font-bold text-white">
+                  <span className="size-1.5 shrink-0 rounded-full bg-white/80" aria-hidden="true" />
+                  Idle
+                </span>
               )}
               {selected && (
                 <span className="absolute right-2.5 top-2.5 flex size-6 items-center justify-center rounded-full bg-accent text-white">

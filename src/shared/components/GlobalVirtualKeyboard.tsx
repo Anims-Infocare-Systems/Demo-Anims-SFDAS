@@ -10,6 +10,7 @@ type ActiveField = {
   maxLength: number
   cursor: number
   phrases: string[]
+  isPassword: boolean
 }
 
 const REMARK_PHRASES = ['Tool change', 'Machine breakdown', 'Material issue', 'Power cut', 'Setting change', 'Waiting for material']
@@ -19,7 +20,7 @@ function isTextEditable(node: EventTarget | null): node is HTMLInputElement | HT
   if (node.disabled || node.readOnly) return false
   if (node instanceof HTMLInputElement) {
     const t = (node.type || 'text').toLowerCase()
-    if (!['text', 'search', 'email', 'url', 'tel'].includes(t)) return false
+    if (!['text', 'password', 'search', 'email', 'url', 'tel'].includes(t)) return false
     if (node.inputMode === 'numeric') return false
   }
   return true
@@ -41,7 +42,13 @@ export function GlobalVirtualKeyboard() {
     }
 
     const openFor = (target: EventTarget | null) => {
-      if (!isTextEditable(target)) return
+      if (target instanceof Element && target.closest('[data-virtual-keyboard="true"]')) return
+      if (!isTextEditable(target)) {
+        if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) {
+          setActive(null)
+        }
+        return
+      }
       const label = resolveLabel(target)
       const isRemark = /remark|description/i.test(label)
       setActive({
@@ -51,17 +58,30 @@ export function GlobalVirtualKeyboard() {
         maxLength: target.maxLength > 0 ? target.maxLength : 250,
         cursor: target.selectionStart ?? target.value.length,
         phrases: isRemark ? REMARK_PHRASES : [],
+        isPassword: target instanceof HTMLInputElement && target.type.toLowerCase() === 'password',
       })
     }
 
+    const onPointerDown = (e: PointerEvent) => {
+      const target = e.target
+      if (target instanceof Element && target.closest('[data-virtual-keyboard="true"]')) return
+      if (!isTextEditable(target)) setActive(null)
+    }
     const onPointerUp = (e: PointerEvent) => openFor(e.target)
     const onFocusIn = (e: FocusEvent) => openFor(e.target)
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActive(null)
+    }
 
+    document.addEventListener('pointerdown', onPointerDown, true)
     document.addEventListener('pointerup', onPointerUp, true)
     document.addEventListener('focusin', onFocusIn, true)
+    document.addEventListener('keydown', onKeyDown, true)
     return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true)
       document.removeEventListener('pointerup', onPointerUp, true)
       document.removeEventListener('focusin', onFocusIn, true)
+      document.removeEventListener('keydown', onKeyDown, true)
     }
   }, [virtualKeyboard])
 
@@ -78,6 +98,8 @@ export function GlobalVirtualKeyboard() {
   return (
     <VirtualKeyboard
       open={virtualKeyboard && !!active}
+      activeEl={active?.el ?? null}
+      isPassword={active?.isPassword ?? false}
       label={active?.label ?? ''}
       value={active?.value ?? ''}
       maxLength={active?.maxLength ?? 250}

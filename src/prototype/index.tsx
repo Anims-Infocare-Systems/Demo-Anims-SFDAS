@@ -3,39 +3,33 @@ import React, { useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 
 import Login from '../login'
-import SessionConfirmation from '../session-confirmation'
 import ProductionLauncher from '../production-launcher'
-import ProductionSetup from '../production-setup'
-import ProductionEntryForm, { type EntryValues, type RecordedBatch } from '../production-summary'
+import ProductionSetup, { type ClearedEntry, type EntryValues } from '../production-setup'
 import QualityInspectionList from '../quality-inspections'
 
 import type { NavId } from '../shared/components/HeaderNavigation'
 import { showToast } from '../shared/components/Toast'
-import { DEMO_SETUP, EMPLOYEE, SEED_RECORDS, SHIFTS, type InspectionResult, type ModuleId, type ProductionRecord, type SetupValues } from '../shared/data/mock'
+import { DEMO_SETUP, EMPLOYEE, SEED_RECORDS, SHIFTS, employeeById, hasProductionAccess, hasQualityAccess, type Employee, type ModuleId, type ProductionRecord, type SetupValues } from '../shared/data/mock'
 import { formatTime12, todayISO } from '../shared/lib/time'
 
 const LOGIN = 'login'
-const SESSION = 'session-confirmation'
 const HOME = 'production-launcher'
 const SETUP = 'production-setup'
-const ENTRY = 'production-summary'
 const QUALITY = 'quality-inspections'
 
 const STEP_ORDER: Record<string, number> = {
   [LOGIN]: 0,
-  [SESSION]: 1,
-  [HOME]: 2,
-  [SETUP]: 3,
-  [ENTRY]: 4,
-  [QUALITY]: 5,
+  [HOME]: 1,
+  [SETUP]: 2,
+  [QUALITY]: 3,
 }
 
 /** The size every frame draws at, unless one exports its own. */
 export const viewport = { width: 1280, height: 800 }
 
 export const folders = [
-  { id: 'access', name: 'Access', frames: [LOGIN, SESSION] },
-  { id: 'production', name: 'Production', frames: [HOME, SETUP, ENTRY] },
+  { id: 'access', name: 'Access', frames: [LOGIN] },
+  { id: 'production', name: 'Production', frames: [HOME, SETUP] },
   { id: 'quality', name: 'Quality', frames: [QUALITY] },
 ]
 
@@ -66,7 +60,8 @@ export default function AnimsBms(props: Props) {
   const [activeNo, setActiveNo] = useState<string | undefined>(undefined)
   const [modal, setModal] = useState<Modal>('none')
   const [entryKey, setEntryKey] = useState(0)
-  const [activeSessions, setActiveSessions] = useState<Record<string, { setup: SetupValues; module: ModuleId; recorded: RecordedBatch[] }>>({})
+  const [currentEmployee, setCurrentEmployee] = useState<Employee>(EMPLOYEE)
+  const [activeSessions, setActiveSessions] = useState<Record<string, { setup: SetupValues; module: ModuleId; recorded: ClearedEntry[] }>>({})
 
   const active = records.find((r) => r.entryNo === activeNo)
   const effectiveSetup = setup ?? { ...DEMO_SETUP, date: sessionDate }
@@ -88,15 +83,26 @@ export default function AnimsBms(props: Props) {
       setActiveNo(undefined)
       return go(LOGIN, -1)
     }
-    if (id === 'quality') return go(QUALITY)
-    if (step === SETUP || step === ENTRY) return go(HOME, -1)
-    go(setup ? ENTRY : hasModule ? SETUP : HOME)
+    if (id === 'quality') {
+      if (!hasQualityAccess(currentEmployee)) {
+        showToast('Quality access required. Sign in with a Quality Employee ID.')
+        return go(LOGIN, -1)
+      }
+      return go(QUALITY)
+    }
+    if (!hasProductionAccess(currentEmployee)) {
+      showToast('Production access required. Sign in with a Production Employee ID.')
+      return go(LOGIN, -1)
+    }
+    if (step === SETUP) {
+      setSelectedMachine(undefined)
+      return go(HOME, -1)
+    }
+    go(hasModule ? SETUP : HOME)
   }
 
-  /** One write path for both inspection entry points — and it refuses a second clearance. */
-  const saveInspection = (result: InspectionResult) => {
-    setRecords((rs) => rs.map((r) => (r.entryNo === activeNo && r.status === 'pending' ? { ...r, status: 'cleared', inspection: result } : r)))
-    setModal('inspected')
+  const saveInspection = (items:ProductionRecord[]) => {
+    setRecords(records=>records.map(r=>items.find(i=>i.entryNo===r.entryNo)??r))
   }
 
   const saveProduction = (v: EntryValues) => {
@@ -121,19 +127,6 @@ export default function AnimsBms(props: Props) {
   }
 
   const renderScreen = () => {
-    if (step === SESSION) {
-      return (
-        <SessionConfirmation
-          allowDateSelection={props.allowDateSelection ?? true}
-          onContinue={(d) => {
-            setSessionDate(d)
-            go(HOME, 1)
-          }}
-          onSignOut={() => go(LOGIN, -1)}
-        />
-      )
-    }
-
     if (step === HOME) {
       const runningTimes = Object.fromEntries(
         Object.entries(activeSessions).map(([id, s]) => [
@@ -144,6 +137,7 @@ export default function AnimsBms(props: Props) {
       return (
         <ProductionLauncher
           onNavigate={navigate}
+          employee={currentEmployee}
           initialModule={module}
           initialMachine={selectedMachine}
           running={runningTimes}
@@ -154,7 +148,7 @@ export default function AnimsBms(props: Props) {
             const existing = activeSessions[machine]
             if (existing) {
               setSetup(existing.setup)
-              go(ENTRY, 1)
+              go(SETUP, 1)
               return
             }
             setSetup(null)
@@ -165,79 +159,64 @@ export default function AnimsBms(props: Props) {
     }
 
     if (step === SETUP) {
+      const currentMachine = setup?.machine ?? selectedMachine ?? ''
       return (
         <ProductionSetup
-          key={module}
+          key={`${module}-${currentMachine}`}
           module={module}
+          employee={currentEmployee}
           date={effectiveSetup.date}
           details={setup?.details}
           team={setup?.team ?? ''}
           shift={setup?.shift ?? ''}
-          machine={setup?.machine ?? selectedMachine ?? ''}
+          machine={currentMachine}
+          recorded={activeSessions[currentMachine]?.recorded}
           allowDateSelection={allowDateSelection}
           onNavigate={navigate}
-          onBack={() => go(HOME, -1)}
-          onContinue={(v) => {
-            setSetup(v)
-            setActiveSessions((prev) => ({
-              ...prev,
-              [v.machine]: { setup: v, module, recorded: prev[v.machine]?.recorded ?? [] },
-            }))
-            setEntryKey((k) => k + 1)
-            go(ENTRY, 1)
+          onBack={() => {
+            setSelectedMachine(undefined)
+            go(HOME, -1)
           }}
-        />
-      )
-    }
-
-    if (step === ENTRY) {
-      const entryState = modal === 'saved' || modal === 'inspection' || modal === 'inspected' ? modal : 'default'
-      const session = activeSessions[effectiveSetup.machine]
-      return (
-        <ProductionEntryForm
-          key={entryKey}
-          state={entryState}
-          module={module}
-          setup={effectiveSetup}
-          recorded={session?.recorded}
-          onRecord={(batch) => {
+          onDelete={(entryIds) => {
+            setActiveSessions(prev => {
+              const session = prev[currentMachine]
+              if (!session) return prev
+              const recorded = session.recorded.filter(entry => !entryIds.includes(entry.id))
+              if (recorded.length) return { ...prev, [currentMachine]: { ...session, recorded } }
+              const next = { ...prev }
+              delete next[currentMachine]
+              return next
+            })
+            if (activeSessions[currentMachine]?.recorded.every(entry => entryIds.includes(entry.id))) setSetup(null)
+          }}
+          onRecord={(v, batch) => {
+            setSetup(v)
             setActiveSessions((prev) => {
-              const cur = prev[effectiveSetup.machine] ?? { setup: effectiveSetup, module, recorded: [] }
-              return { ...prev, [effectiveSetup.machine]: { ...cur, recorded: [...cur.recorded, batch] } }
+              const cur = prev[v.machine] ?? { setup: v, module, recorded: [] }
+              return { ...prev, [v.machine]: { ...cur, setup: v, recorded: [...cur.recorded, batch] } }
             })
           }}
-          onComplete={(finalEntry) => {
+          onComplete={(v, finalEntry) => {
             const next = Math.max(...records.map((r) => Number(r.entryNo.slice(-4)))) + 1
-            const d = effectiveSetup.date
+            const d = v.date
             const rec: ProductionRecord = {
               entryNo: `PE-${d.slice(2, 4)}${d.slice(5, 7)}-${String(next).padStart(4, '0')}`,
               module,
-              ...effectiveSetup,
+              ...v,
               ...finalEntry,
-              employee: EMPLOYEE,
+              employee: currentEmployee,
               status: 'pending',
             }
             setRecords((rs) => [rec, ...rs])
             setActiveSessions((prev) => {
               const copy = { ...prev }
-              delete copy[effectiveSetup.machine]
+              delete copy[v.machine]
               return copy
             })
+            setSetup(null)
+            setSelectedMachine(undefined)
             go(HOME, -1)
           }}
-          startTime={SHIFTS.find((s) => s.id === effectiveSetup.shift)?.start ?? ''}
-          endTime=""
-          qty=""
-          remarks=""
-          record={active}
-          onNavigate={navigate}
-          onBack={() => go(HOME, -1)}
-          onSave={saveProduction}
-          onClearLater={finishEntry}
-          onOpenInspection={() => setModal('inspection')}
-          onCancelInspection={finishEntry}
-          onSaveInspection={saveInspection}
-          onDone={finishEntry}
         />
       )
     }
@@ -248,11 +227,12 @@ export default function AnimsBms(props: Props) {
         <QualityInspectionList
           state={qState}
           records={records}
+          employee={currentEmployee}
           activeEntryNo={activeNo ?? ''}
           onNavigate={navigate}
           onClearInspection={(no) => {
             const r = records.find((x) => x.entryNo === no)
-            if (!r || r.status !== 'pending') return
+            if (!r || r.status === 'cleared') return
             setActiveNo(no)
             setModal('inspection')
           }}
@@ -266,7 +246,16 @@ export default function AnimsBms(props: Props) {
       )
     }
 
-    return <Login onLogin={() => go(SESSION, 1)} />
+    return (
+      <Login
+        onLogin={(userId) => {
+          const emp = employeeById(userId) ?? EMPLOYEE
+          setCurrentEmployee(emp)
+          setSessionDate(todayISO())
+          go(hasQualityAccess(emp) && !hasProductionAccess(emp) ? QUALITY : HOME, 1)
+        }}
+      />
+    )
   }
 
   return (

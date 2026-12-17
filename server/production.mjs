@@ -1,3 +1,4 @@
+import {validate,summary} from '../src/quality-inspections/checks.mjs'
 import { DatabaseSync } from 'node:sqlite'
 import { randomBytes, createHash, scryptSync, timingSafeEqual } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
@@ -27,6 +28,18 @@ export function productionApi({ MACHINES, EMPLOYEE, TEAMS, SHIFTS, SEED_RECORDS,
   const run = (sql,...args) => db.prepare(sql).run(...args)
   for (const m of MACHINES) run('INSERT OR IGNORE INTO machines VALUES(?,?,?,?)',m.id,m.module,m.status,m.note || '')
   for (const record of [...(SEED_RECORDS || [])].reverse()) run('INSERT OR IGNORE INTO inspection_entries VALUES(?,?)',record.entryNo,JSON.stringify(record))
+  const inspectionRecord = row => {
+    const record = JSON.parse(row.record)
+    // Older entries saved the Routecard fields only in the production session.
+    if (!record.details?.routeQty && /^PE-S[0-9]+$/.test(record.entryNo)) {
+      const session = first('SELECT setup FROM sessions WHERE id=?', Number(record.entryNo.slice(4)))
+      if (session) {
+        const {route,routeQty,batch,revision} = JSON.parse(session.setup)
+        record.details = {routeCard:route,routeQty:String(routeQty),batch,drawingRev:revision}
+      }
+    }
+    return record
+  }
   const pin = process.env.PRODUCTION_INITIAL_PIN
   const demo = !pin && process.env.NODE_ENV !== 'production' && !first('SELECT id FROM employees WHERE digest IS NOT NULL')
   if (demo) run('INSERT OR IGNORE INTO employees VALUES(?,?,?,NULL,NULL)', 'demo-operator', 'Demo Operator', EMPLOYEE.designation)
@@ -54,7 +67,7 @@ export function productionApi({ MACHINES, EMPLOYEE, TEAMS, SHIFTS, SEED_RECORDS,
       if (post) {
         if (req.headers['content-type'] !== 'application/json' || (req.headers.origin && new URL(req.headers.origin).host !== req.headers.host)) fail('Invalid request.',403)
         let raw = ''
-        for await (const chunk of req) {raw += chunk; if (raw.length > 12000) fail('Request too large.',413)}
+        for await (const chunk of req) {raw += chunk; if (raw.length > (action==='inspect'? 16000000:12000)) fail('Request too large.',413)}
         try {b = JSON.parse(raw)} catch {fail('Invalid JSON.')}
       }
       const token = hash(req.headers.cookie?.match(/(?:^|; )production=([a-f0-9]{64})/)?.[1] || '')
@@ -78,20 +91,28 @@ export function productionApi({ MACHINES, EMPLOYEE, TEAMS, SHIFTS, SEED_RECORDS,
       if (action==='identity' && !post) return send(e && (demo || e.id !== 'demo-operator') ? {...e,company:COMPANY} : null)
       if (!e || (!demo && e.id === 'demo-operator')) fail('Sign in again to continue.',401)
       if (action==='logout' && post) {run('DELETE FROM tokens WHERE token=?',token);return send({})}
-      if (action==='inspections' && !post) return send(rows('SELECT record FROM inspection_entries ORDER BY rowid DESC').map(r=>JSON.parse(r.record)))
+      if (action==='inspections' && !post) return send(rows('SELECT record FROM inspection_entries ORDER BY rowid DESC').map(inspectionRecord))
       if (action==='inspect' && post) {
         db.exec('BEGIN IMMEDIATE');transaction=true
-        const row=first('SELECT record FROM inspection_entries WHERE entryNo=?',b.entryNo)
-        if(!row) fail('Production entry not found.',404)
-        const record=JSON.parse(row.record)
-        if(record.status!=='pending') fail('This inspection has already been cleared.',409)
-        const amounts=[b.okQty,b.matRejQty,b.macRejQty,b.reworkQty??0]
-        const total=amounts.reduce((sum,v)=>sum+v,0)
-        if(!amounts.every(count)||total<=0||total>record.qty)fail('Check the inspected quantities.')
-        record.status='cleared'
-        record.inspection={okQty:b.okQty,matRejQty:b.matRejQty,macRejQty:b.macRejQty,reworkQty:b.reworkQty??0,reworkDescription:b.reworkDescription,remarks:b.remarks,inspectedBy:e.name,inspectedAt:new Date(now).toISOString()}
-        run('UPDATE inspection_entries SET record=? WHERE entryNo=?',JSON.stringify(record),b.entryNo)
-        db.exec('COMMIT');transaction=false;return send(record)
+        const items=b.items
+        if(!Array.isArray(items)||!items.length||items.some(i=>typeof i?.entryNo!=='string')||new Set(items.map(i=>i.entryNo)).size!==items.length)fail('Choose distinct production entries.')
+        let partNumber
+        const updated=items.map((item,index)=>{
+          const row=first('SELECT record FROM inspection_entries WHERE entryNo=?',item.entryNo)
+          if(!row) fail('Production entry not found.',404)
+          const record=inspectionRecord(row)
+          if(index===0) partNumber=record.componentNo
+          else if(record.componentNo!==partNumber) fail('Select Routecards for the same part number.')
+          if(record.status==='cleared'||(record.inspection?.version??0)!==item.version)fail('Inspection changed. Reopen Quality to refresh.',409)
+          const error=validate(record,item.pieces,b.bulk||items.length>1)
+          if(error)fail(error)
+          const counts=summary(record,item.pieces)
+          record.status=counts.total===record.qty?'cleared':'partial'
+          record.inspection={...counts,pieces:item.pieces,version:item.version+1,remarks:'',inspectedBy:e.name,inspectedAt:new Date(now).toISOString()}
+          run('UPDATE inspection_entries SET record=? WHERE entryNo=?',JSON.stringify(record),item.entryNo)
+          return record
+        })
+        db.exec('COMMIT');transaction=false;return send(updated)
       }
       if (action==='jobs' && !post) return send(rows('SELECT jobs.job,customer,route,quantity,revision FROM jobs JOIN routes USING(job) ORDER BY jobs.job,route'))
       if (action==='machines' && !post) return send(rows('SELECT m.*,s.id AS running FROM machines m LEFT JOIN sessions s ON m.id=s.machine AND s.ended IS NULL ORDER BY m.rowid'))
@@ -121,7 +142,7 @@ export function productionApi({ MACHINES, EMPLOYEE, TEAMS, SHIFTS, SEED_RECORDS,
           const setup=existing.setup
           const entryNo='PE-S'+String(id).padStart(6,'0')
           const operator=first('SELECT id,name,designation FROM employees WHERE id=?',existing.employee)
-          const record={entryNo,module:first('SELECT module FROM machines WHERE id=?',existing.machine).module,machine:existing.machine,date:setup.date,shift:setup.shift,team:setup.team,componentNo:setup.componentNo||'',componentName:setup.componentName||'',operation:setup.operation||'',startTime:setup.from,endTime:setup.to,qty:existing.reviews.reduce((n,r)=>n+r.total,0),remarks:setup.notes||'',employee:operator,status:'pending'}
+          const record={entryNo,details:{routeCard:setup.route,routeQty:String(setup.routeQty),batch:setup.batch,drawingRev:setup.revision},module:first('SELECT module FROM machines WHERE id=?',existing.machine).module,machine:existing.machine,date:setup.date,shift:setup.shift,team:setup.team,componentNo:setup.componentNo||'',componentName:setup.componentName||'',operation:setup.operation||'',startTime:setup.from,endTime:setup.to,qty:existing.reviews.reduce((n,r)=>n+r.total,0),remarks:setup.notes||'',employee:operator,status:'pending'}
           run('INSERT INTO inspection_entries VALUES(?,?)',entryNo,JSON.stringify(record))
           run('UPDATE sessions SET ended=? WHERE id=?',now,id)
         } else {

@@ -1,10 +1,10 @@
 .opening-screen{height:100dvh;display:flex;flex-direction:column;color:var(--color-ink)}
 .opening-content{width:min(1020px,calc(100% - 48px));margin:0 auto;flex:1;min-height:0;display:flex;flex-direction:column;padding:clamp(18px,4vh,40px) 0 clamp(18px,6.2vh,60px)}
 .opening-title{text-align:center;margin-bottom:clamp(18px,4.15vh,40px)}
-.opening-title h1{font-size:26px;font-weight:750;letter-spacing:-.045em;line-height:1.3}
-.opening-title p{margin-top:8px;font-size:15px;font-weight:500;color:var(--color-ink-3)}
+.opening-title h1{font-size:28px;font-weight:750;letter-spacing:-.045em;line-height:1.3}
+.opening-title p{margin-top:8px;font-size:16px;font-weight:500;color:var(--color-ink-3)}
 .opening-types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-.opening-types button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:clamp(60px,9.2vh,88px);padding:12px 22px 12px 26px;border-radius:17px;background:white;font-size:18px;line-height:1.2;letter-spacing:-.035em;font-weight:800;text-align:left;transition:background-color .15s,color .15s}
+.opening-types button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:clamp(60px,9.2vh,88px);padding:12px 22px 12px 26px;border-radius:16px;background:white;font-size:19px;line-height:1.2;letter-spacing:-.035em;font-weight:800;text-align:left;transition:background-color .15s,color .15s}
 .opening-types button span,.opening-plan button{display:grid;place-items:center;border-radius:50%;width:44px;height:44px;flex-shrink:0;background:var(--color-surface-2)}
 .opening-types button svg,.opening-plan button svg{width:20px}
 .opening-types button[aria-pressed=true]{background:#252422;color:white}
@@ -20,11 +20,11 @@
 .opening-types button[aria-pressed=true] svg{transform:rotate(90deg)}
 @media(prefers-reduced-motion:reduce){.opening-types button,.opening-types button span,.opening-types button svg{transition:none}.opening-types button:active{transform:none}}
 .opening-machine-pane>div>div:nth-child(2){grid-template-columns:repeat(6,minmax(0,1fr))}
-.opening-plan{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:6px 12px 6px 16px;border-radius:8px;background:var(--color-surface-2);font-size:14px;font-weight:600}
+.opening-plan{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:6px 12px 6px 16px;border-radius:8px;background:var(--color-surface-2);font-size:15px;font-weight:600}
 .opening-plan.planned{background:var(--color-cream)}
 .opening-plan dl{display:flex;align-items:center;flex:1;gap:20px;min-width:0}
 .opening-plan dl>div:nth-child(2){flex:1}
-.opening-plan dt{font-size:11.5px;color:var(--color-ink-3)}
+.opening-plan dt{font-size:13px;color:var(--color-ink-3)}
 .opening-plan dd{font-weight:700}
 .opening-plan button{background:#c44806;color:white;transition:background-color .15s,transform .14s ease-out}
 .opening-plan button:hover{background:#b13f05}

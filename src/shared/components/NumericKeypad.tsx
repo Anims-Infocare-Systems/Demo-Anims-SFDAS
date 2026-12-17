@@ -1,6 +1,8 @@
 import { useReveal } from '../lib/motion'
-import React, { useRef } from 'react'
-import { AnimatePresence, motion, useDragControls } from 'framer-motion'
+import { useOverlayPlacement } from '../lib/inputOverlay'
+import React, { useEffect, useRef } from 'react'
+import { createPortal } from 'react-dom'
+import { AnimatePresence, motion, useDragControls, useMotionValue } from 'framer-motion'
 import { Delete, GripHorizontal, X } from 'lucide-react'
 import { twMerge } from 'tailwind-merge'
 
@@ -12,6 +14,7 @@ export function NumericKeypad({
   open = true,
   inline = false,
   disabled = false,
+  activeEl = null,
   label,
   value,
   max = 99999,
@@ -23,6 +26,7 @@ export function NumericKeypad({
   open?: boolean
   inline?: boolean
   disabled?: boolean
+  activeEl?: HTMLElement | null
   label: string
   value: string
   max?: number
@@ -31,7 +35,22 @@ export function NumericKeypad({
 }) {
   const reveal = useReveal(8)
   const boundsRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const dragControls = useDragControls()
+  const dragX = useMotionValue(0)
+  const dragY = useMotionValue(0)
+  const pos = useOverlayPlacement({
+    open: !inline && open,
+    kind: 'numeric',
+    activeEl,
+    overlayRef: panelRef,
+    fallbackSize: { width: 316, height: 396 },
+  })
+
+  useEffect(() => {
+    dragX.set(0)
+    dragY.set(0)
+  }, [activeEl, open, dragX, dragY])
   const press = (k: string) => {
     if (disabled) return
     if (k === 'back') return onChange(value.slice(0, -1))
@@ -86,11 +105,12 @@ export function NumericKeypad({
     )
   }
 
-  return (
+  const floating = (
     <AnimatePresence>
       {open && (
         <div ref={boundsRef} className="pointer-events-none fixed inset-3 z-[70]">
           <motion.div
+            ref={panelRef}
             {...reveal}
             drag
             dragControls={dragControls}
@@ -98,13 +118,20 @@ export function NumericKeypad({
             dragConstraints={boundsRef}
             dragMomentum={false}
             dragElastic={0}
+            style={{
+              x: dragX,
+              y: dragY,
+              left: pos?.left ?? 0,
+              top: pos?.top ?? 0,
+              visibility: pos ? 'visible' : 'hidden',
+            }}
             onPointerDown={(e) => {
               if (e.target instanceof Element && e.target.closest('button')) return
               dragControls.start(e)
             }}
             data-numeric-keypad="true"
             className={twMerge(
-              'pointer-events-auto absolute bottom-3 right-3 w-[316px] touch-none select-none rounded-[20px] bg-chrome p-5 text-white shadow-[0_24px_60px_rgba(0,0,0,0.45)] short:bottom-1 short:right-1 short:w-[288px] short:p-4',
+              'pointer-events-auto fixed w-[316px] touch-none select-none rounded-[20px] bg-chrome p-5 text-white shadow-[0_24px_60px_rgba(0,0,0,0.45)] transition-[left,top] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] short:w-[288px] short:p-4',
               className,
             )}
           >
@@ -142,4 +169,7 @@ export function NumericKeypad({
       )}
     </AnimatePresence>
   )
+
+  if (typeof document === 'undefined') return floating
+  return createPortal(floating, document.body)
 }

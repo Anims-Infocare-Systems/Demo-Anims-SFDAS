@@ -29,9 +29,9 @@ export default function SessionConfirmation(props: Props) {
         </header>
 
         <div className="px-5 py-6 sm:px-7">
-          <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 text-[13px]">
+          <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 text-[14px]">
             <span className="font-semibold text-ink-2">Company</span>
-            <span className="text-xs font-medium text-ink-3">Signed in with User ID {employee.id}</span>
+            <span className="text-[13px] font-medium text-ink-3">Signed in with User ID {employee.id}</span>
           </div>
           <div className="overflow-hidden rounded-lg bg-readonly font-semibold">
             <p className="border-b border-line px-3.5 py-3">{COMPANY}</p>

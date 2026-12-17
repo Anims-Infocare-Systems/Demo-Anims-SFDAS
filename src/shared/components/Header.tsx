@@ -9,7 +9,7 @@ import { useNow, formatLongDate, formatClock } from '../lib/time'
 export function Header({ menu, employee = EMPLOYEE, onSignOut, active, onNavigate }: { menu: string; employee?: Employee; onSignOut?: () => void; active?: NavId; onNavigate?: (id: NavId) => void }) {
   const now = useNow()
   return (
-    <header className="grid h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 bg-chrome px-5 text-white short:h-14 short:px-4">
+    <header className="relative z-20 grid h-16 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 bg-chrome px-5 text-white short:h-14 short:px-4">
       <Logo tone="light" />
 
       <div className="hidden min-w-0 max-w-[460px] justify-self-center truncate text-center text-[17px] font-bold tracking-tight sm:block short:text-[16px]">{COMPANY}</div>
@@ -29,7 +29,7 @@ export function Header({ menu, employee = EMPLOYEE, onSignOut, active, onNavigat
             <div className="truncate text-[12px] font-medium text-white/60">{employee.designation}</div>
           </div>
         </div>
-        {onNavigate && <HeaderNavigation active={active} onNavigate={onNavigate} />}
+        {onNavigate && <HeaderNavigation active={active} employee={employee} onNavigate={onNavigate} />}
         {onSignOut && <button type="button" className="px-2 text-sm text-white" onClick={onSignOut}>Sign out</button>}
       </div>
     </header>

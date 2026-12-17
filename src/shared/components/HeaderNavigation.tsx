@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react'
 import { Menu } from 'lucide-react'
 
 import { openSettingsModal } from '../lib/settings'
+import { hasProductionAccess, hasQualityAccess, type Employee } from '../data/mock'
 import { SettingsModal } from './SettingsModal'
 
 export type NavId = 'production' | 'quality' | 'logout'
@@ -10,7 +11,18 @@ const navItems: readonly [NavId, string][] = [
   ['quality', 'Quality'],
 ]
 
-export function HeaderNavigation({ active, onNavigate }: { active?: NavId; onNavigate: (id: NavId) => void }) {
+export function HeaderNavigation({
+  active,
+  employee,
+  onNavigate,
+}: {
+  active?: NavId
+  employee?: Employee
+  onNavigate: (id: NavId) => void
+}) {
+  const visibleItems = navItems.filter(([id]) =>
+    id === 'production' ? hasProductionAccess(employee) : hasQualityAccess(employee),
+  )
   const ref = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
     function dismiss(event: PointerEvent) {
@@ -29,7 +41,7 @@ export function HeaderNavigation({ active, onNavigate }: { active?: NavId; onNav
       }}>
         <summary aria-label="Navigation" className="flex size-11 cursor-pointer list-none items-center justify-center rounded-lg hover:bg-white/10 [&::-webkit-details-marker]:hidden"><Menu size={20}/></summary>
         <nav aria-label="Application navigation" className="absolute right-0 top-full z-50 w-40 rounded-xl border border-line bg-surface p-1 text-ink shadow-lg">
-          {navItems.map(([id,label]) => <button key={id} type="button" aria-current={active===id?'page':undefined}
+          {visibleItems.map(([id,label]) => <button key={id} type="button" aria-current={active===id?'page':undefined}
             className="block min-h-11 w-full rounded-lg px-4 text-left text-sm font-semibold hover:bg-surface-2 focus-visible:bg-surface-2"
             onClick={() => { if (ref.current) ref.current.open=false; onNavigate(id) }}>{label}</button>)}
           <button type="button"

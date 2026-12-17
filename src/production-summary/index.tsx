@@ -295,28 +295,28 @@ export default function ProductionSummary(props: Props) {
                     >
                       <div className="flex items-center gap-5 whitespace-nowrap rounded-2xl border border-line bg-surface px-6 py-3 shadow-[0_14px_36px_rgba(22,22,22,0.14)]">
                         <div className="flex flex-col items-center">
-                          <span className="text-[11px] font-bold uppercase tracking-wide text-ok">OK QTY</span>
+                          <span className="text-[12.5px] font-bold uppercase tracking-wide text-ok">OK QTY</span>
                           <span className="mt-0.5 text-[20px] font-extrabold leading-tight tabular-nums text-ok">
                             {cumulative.ok.toLocaleString()}
                           </span>
                         </div>
                         <span className="h-[1.5px] w-3.5 rounded-full bg-ink-3/60" aria-hidden="true" />
                         <div className="flex flex-col items-center">
-                          <span className="text-[11px] font-bold uppercase tracking-wide text-rej">MAT REJ</span>
+                          <span className="text-[12.5px] font-bold uppercase tracking-wide text-rej">MAT REJ</span>
                           <span className="mt-0.5 text-[20px] font-extrabold leading-tight tabular-nums text-rej">
                             {cumulative.mat.toLocaleString()}
                           </span>
                         </div>
                         <span className="h-[1.5px] w-3.5 rounded-full bg-ink-3/60" aria-hidden="true" />
                         <div className="flex flex-col items-center">
-                          <span className="text-[11px] font-bold uppercase tracking-wide text-amber">MAC REJ</span>
+                          <span className="text-[12.5px] font-bold uppercase tracking-wide text-amber">MAC REJ</span>
                           <span className="mt-0.5 text-[20px] font-extrabold leading-tight tabular-nums text-amber">
                             {cumulative.mac.toLocaleString()}
                           </span>
                         </div>
                         <span className="h-[1.5px] w-3.5 rounded-full bg-ink-3/60" aria-hidden="true" />
                         <div className="flex flex-col items-center">
-                          <span className="text-[11px] font-bold uppercase tracking-wide text-ink">REWORK</span>
+                          <span className="text-[12.5px] font-bold uppercase tracking-wide text-ink">REWORK</span>
                           <span className="mt-0.5 text-[20px] font-extrabold leading-tight tabular-nums text-ink">
                             {cumulative.rework.toLocaleString()}
                           </span>
@@ -349,7 +349,6 @@ export default function ProductionSummary(props: Props) {
                   label="Shift"
                   value={`${shiftObj?.name ?? (setup.shift || '—')} · ${shiftTiming(setup.shift) || '—'}`}
                 />
-                <SummaryRow label="Process" value={processName || '—'} />
               </div>
 
               <div>
@@ -357,7 +356,6 @@ export default function ProductionSummary(props: Props) {
                 <SummaryRow label="Item Name" value={details.componentNo || '—'} />
                 <SummaryRow label="Description" value={itemName || '—'} />
                 <SummaryRow label="Batch / Lot No." value={details.batch || '—'} />
-                <SummaryRow label="Job Order / WO" value={details.workOrder || '—'} />
                 <SummaryRow label="Drawing Rev." value={details.drawingRev || '—'} />
               </div>
 
@@ -369,11 +367,7 @@ export default function ProductionSummary(props: Props) {
                   value={details.routeQty ? Number(details.routeQty).toLocaleString() : '—'}
                 />
                 <SummaryRow label="Program No." value={details.program || '—'} />
-                <SummaryRow label="Setting time" value={settingRange} />
-                <SummaryRow
-                  label="Running time"
-                  value={duration && duration !== '—' ? `${runningRange} (${duration})` : runningRange}
-                />
+                <SummaryRow label="Process" value={processName || '—'} />
               </div>
             </div>
           </div>
@@ -432,9 +426,9 @@ export default function ProductionSummary(props: Props) {
           {recorded.length === 0 ? (
             <p className="py-8 text-center text-[14.5px] font-medium text-ink-3">No quantities recorded in this session yet.</p>
           ) : (
-            <table className="w-full text-left text-[13.5px]">
+            <table className="w-full text-left text-[14.5px]">
               <thead>
-                <tr className="border-b border-line text-[12px] font-bold text-ink-3">
+                <tr className="border-b border-line text-[13px] font-bold text-ink-3">
                   <th className="pb-2">Date</th>
                   <th className="pb-2">Time</th>
                   <th className="pb-2 text-right">OK</th>
@@ -593,7 +587,7 @@ export default function ProductionSummary(props: Props) {
 function StatChip({ label, value, tone }: { label: string; value: number; tone: string }) {
   return (
     <div className={`flex min-w-[68px] flex-col items-center justify-center rounded-lg px-2.5 py-1.5 ${tone}`}>
-      <span className="text-[11px] font-bold uppercase tracking-wide opacity-85">{label}</span>
+      <span className="text-[12.5px] font-bold uppercase tracking-wide opacity-85">{label}</span>
       <span className="text-[17px] font-extrabold leading-tight tabular-nums">{value.toLocaleString()}</span>
     </div>
   )

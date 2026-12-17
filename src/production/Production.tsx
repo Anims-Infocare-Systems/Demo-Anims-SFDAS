@@ -16,7 +16,7 @@ import SessionConfirmation from '../session-confirmation'
 import { Header } from '../shared/components/Header'
 import { Field, TextInput, TimeInput, SelectInput, ReadOnlyValue } from '../shared/components/Field'
 import { ProductionSuccessModal } from '../shared/components/ProductionSuccessModal'
-import { COMPONENTS, PLANS, shiftTiming, type ModuleId, type ProductionRecord, type InspectionResult } from '../shared/data/mock'
+import { COMPONENTS, PLANS, shiftTiming, type ModuleId, type ProductionRecord } from '../shared/data/mock'
 import './production.css'
 
 async function api(action: string, body?: object) {
@@ -54,10 +54,9 @@ export default function Production() {
   async function openQuality(){
     setInspections(await api('inspections'));setInspectionMode('default');page('quality')
   }
-  async function saveInspection(result:InspectionResult){
-    const updated=await api('inspect',{...result,entryNo:activeEntry})
-    setInspections(items=>items.map(item=>item.entryNo===activeEntry?updated:item))
-    setInspectionMode('inspected')
+  async function saveInspection(items:ProductionRecord[],bulk:boolean){
+    const updated:ProductionRecord[]=await api('inspect',{bulk,items:items.map(({entryNo,inspection})=>({entryNo,pieces:inspection?.pieces,version:inspection?.version??0}))})
+    setInspections(records=>records.map(r=>updated.find(u=>u.entryNo===r.entryNo)??r))
   }
   const [when,date]=useState(()=>local(new Date()))
   const [module,choose]=useState('')

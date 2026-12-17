@@ -1,236 +1,231 @@
-import { motion, useReducedMotion } from 'framer-motion'
-import { motionTokens } from '../shared/lib/motion'
 import React, { useMemo, useState } from 'react'
-import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
+import { motion, useReducedMotion } from 'framer-motion'
+import { ArrowRight, ChevronLeft, ChevronRight, Search, X } from 'lucide-react'
 
-import { TabletAppShell } from '../shared/components/TabletAppShell'
+import { Header } from '../shared/components/Header'
 import type { NavId } from '../shared/components/HeaderNavigation'
-import { DateInput, SelectInput, TextInput } from '../shared/components/Field'
-import { IntermediateInspectionModal } from '../shared/components/IntermediateInspectionModal'
+import { TextInput } from '../shared/components/Field'
+import { Inspection } from './Inspection'
 import { InspectionSuccessModal } from '../shared/components/InspectionSuccessModal'
-import { MODULES, SEED_RECORDS, moduleById, type InspectionResult, type ModuleId, type ProductionRecord } from '../shared/data/mock'
+import { GlobalNumericKeypad } from '../shared/components/GlobalNumericKeypad'
+import { GlobalVirtualKeyboard } from '../shared/components/GlobalVirtualKeyboard'
+import { ToastViewport } from '../shared/components/Toast'
+import { SEED_RECORDS, type Employee, type ModuleId, type ProductionRecord } from '../shared/data/mock'
+import { motionTokens } from '../shared/lib/motion'
 import { formatISODate } from '../shared/lib/time'
+import '../production-launcher/opening.css'
 
 type Props = Partial<typeof args> & {
   records?: ProductionRecord[]
+  employee?: Employee
   activeEntryNo?: string
   onClearInspection?: (entryNo: string) => void
   onViewInspection?: (entryNo: string) => void
   onCloseModal?: () => void
-  onSaveInspection?: (r: InspectionResult) => void
+  onSaveInspection?: (items: ProductionRecord[],bulk:boolean) => void | Promise<void>
   onNavigate?: (id: NavId) => void
 }
 
-const PAGE_SIZE = 6
+const QUALITY_MODULES: { id: ModuleId; label: string }[] = [
+  { id: 'cnc', label: 'CNC Production' },
+  { id: 'conventional', label: 'Conveyor Production' },
+  { id: 'rod-cutting', label: 'Conventional Rod Cutting' },
+]
+
+const PAGE_SIZE = 20
 
 export default function QualityInspectionList(props: Props) {
   const p = { ...args, ...props }
   const reduced = useReducedMotion()
-  const indicator = React.useId()
-  const records = p.records ?? SEED_RECORDS
-  const [tab, setTab] = useState<'pending' | 'cleared'>(p.tab as 'pending' | 'cleared')
-  const [date, setDate] = useState('')
-  const [type, setType] = useState<'' | ModuleId>('')
-  const [machine, setMachine] = useState('')
+  const [local,setLocal]=useState(SEED_RECORDS)
+  const records = p.records ?? local
+
+  const [module, setModule] = useState<ModuleId>('cnc')
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
 
-  // Standalone (no prototype driving it): open the modal on the first matching row.
   const [localActive, setLocalActive] = useState<string | undefined>(undefined)
-  const activeNo = p.activeEntryNo ?? localActive ?? records.find((r) => r.status === (p.state === 'view' || p.state === 'inspected' ? 'cleared' : 'pending'))?.entryNo
+  const activeNo = p.activeEntryNo ?? localActive
   const active = records.find((r) => r.entryNo === activeNo)
 
-  const counts = { pending: records.filter((r) => r.status === 'pending').length, cleared: records.filter((r) => r.status === 'cleared').length }
-  const machines = Array.from(new Set(records.map((r) => r.machine))).sort()
-
-  const rows = useMemo(
-    () =>
-      records.filter(
-        (r) =>
-          r.status === tab &&
-          (!date || r.date === date) &&
-          (!type || r.module === type) &&
-          (!machine || r.machine === machine) &&
-          (!query || `${r.entryNo} ${r.componentNo} ${r.componentName} ${r.employee.name}`.toLowerCase().includes(query.toLowerCase())),
-      ),
-    [records, tab, date, type, machine, query],
+  const pendingForModule = useMemo(
+    () => records.filter((r) => r.module === module && r.status !== 'cleared'),
+    [records, module],
   )
+
+  const rows = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return pendingForModule
+    return pendingForModule.filter((r) =>
+      `${r.shift} ${r.date} ${r.machine} ${r.componentNo} ${r.componentName} ${r.operation} ${r.employee.name} ${r.entryNo} ${r.details?.routeCard??''}`
+        .toLowerCase()
+        .includes(q),
+    )
+  }, [pendingForModule, query])
+
   const pages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE))
   const current = Math.min(page, pages)
   const visible = rows.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)
-  const filtered = !!(date || type || machine || query)
 
-  const resetPage = <T,>(fn: (v: T) => void) => (v: T) => {
-    fn(v)
-    setPage(1)
+  const handleSelectRecord = (r: ProductionRecord) => {
+    if (p.onClearInspection) p.onClearInspection(r.entryNo)
+    else setLocalActive(r.entryNo)
   }
 
+  if(active && (p.state==='inspection'||(!p.onClearInspection&&localActive)))return <div className="opening-screen industrial-background h-screen">
+    <Header menu="" active="quality" employee={p.employee} onNavigate={p.onNavigate}/>
+    <Inspection initial={active} records={records} close={p.onCloseModal??(()=>setLocalActive(undefined))}
+      save={p.onSaveInspection??(items=>setLocal(rs=>rs.map(r=>items.find(i=>i.entryNo===r.entryNo)??r)))}/>
+    <GlobalNumericKeypad/><GlobalVirtualKeyboard/>
+  </div>
   return (
-    <TabletAppShell menu="Quality · Intermediate Inspection" active="quality" onNavigate={p.onNavigate}>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 p-4 short:gap-2.5 short:p-3">
-        {/* Tabs + filters */}
-        <div className="flex flex-wrap items-center gap-3 short:gap-2">
-          <div className="flex rounded-xl bg-surface p-1">
-            {(['pending', 'cleared'] as const).map((t) => (
-              <button
-                key={t}
-                onClick={() => {
-                  setTab(t)
-                  setPage(1)
-                }}
-                className={`relative isolate flex h-11 items-center gap-2 whitespace-nowrap rounded-lg px-4 text-[15px] font-semibold transition-colors duration-150 short:h-10 ${
-                  tab === t ? 'text-white' : 'text-ink-2 hover:text-ink'
-                }`}
-              >
-                {tab === t && <motion.span aria-hidden="true" layoutId={indicator} className="absolute inset-0 -z-10 rounded-lg bg-chrome" transition={reduced ? { duration: 0 } : motionTokens.spring} />}
-                {t === 'pending' ? 'Pending Inspection' : 'Cleared Inspection'}
-                <span
-                  className={`min-w-6 rounded-full px-1.5 text-[12px] font-bold tabular-nums ${
-                    tab === t ? (t === 'pending' ? 'bg-accent text-white' : 'bg-white/20 text-white') : 'bg-surface-2 text-ink-2'
-                  }`}
-                >
-                  {counts[t]}
-                </span>
-              </button>
-            ))}
-          </div>
+    <div className="opening-screen industrial-background h-screen">
+      <Header menu="" active="quality" employee={p.employee} onNavigate={p.onNavigate} />
 
-          <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2">
-            <DateInput
-              value={date}
-              onChange={resetPage(setDate)}
-              placeholder="All dates"
-              defaultMonth={records[0]?.date}
-              clearable
-              aria-label="Date"
-              className="w-[172px] short:w-[158px]"
-            />
-            <SelectInput value={type} onChange={(e) => resetPage(setType)(e.target.value as '' | ModuleId)} aria-label="Production type" className="w-[150px] short:w-[136px]">
-              <option value="">All types</option>
-              {MODULES.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.short}
-                </option>
-              ))}
-            </SelectInput>
-            <SelectInput value={machine} onChange={(e) => resetPage(setMachine)(e.target.value)} aria-label="Machine" className="w-[130px] short:w-[120px]">
-              <option value="">All machines</option>
-              {machines.map((m) => (
-                <option key={m}>{m}</option>
-              ))}
-            </SelectInput>
-            <div className="relative min-w-[140px] max-w-[260px] flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
-              <TextInput value={query} onChange={(e) => resetPage(setQuery)(e.target.value)} placeholder="Entry, component…" className="pl-9" aria-label="Search" />
-            </div>
-            {filtered && (
-              <button
-                onClick={() => {
-                  setDate('')
-                  setType('')
-                  setMachine('')
-                  setQuery('')
-                  setPage(1)
-                }}
-                aria-label="Clear filters"
-                className="flex size-11 shrink-0 items-center justify-center rounded-lg text-ink-2 transition-colors duration-150 hover:bg-surface hover:text-ink"
-              >
-                <X className="size-5" />
-              </button>
-            )}
-          </div>
+      <main className="opening-content !w-[min(1180px,calc(100%-72px))] !pt-[clamp(14px,2.8vh,28px)] !pb-[clamp(14px,2.8vh,28px)]">
+        <div className="opening-title !mb-[clamp(12px,2.4vh,22px)]">
+          <h1>Quality Inspection</h1>
+          <p>Select a production type and choose a production record to inspect.</p>
         </div>
 
-        {/* Table */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-surface">
-          <div className="min-h-0 flex-1 overflow-hidden">
-            <table className="w-full table-fixed text-left">
-              <thead>
-                <tr className="h-11 border-b border-line bg-surface-2 text-[14.5px] font-extrabold text-ink short:h-10 [&_th]:font-extrabold">
-                  <th className="w-[130px] px-4">Entry No.</th>
-                  <th className="w-[110px] px-3">Date</th>
-                  <th className="hidden w-[120px] px-3 xl:table-cell">Type</th>
-                  <th className="w-[96px] px-3">Machine</th>
-                  <th className="px-3">Component</th>
-                  {tab === 'pending' ? (
-                    <>
-                      <th className="w-[104px] px-3 text-right">Prod. Qty</th>
-                      <th className="hidden w-[110px] px-3 xl:table-cell">Status</th>
-                    </>
-                  ) : (
-                    <>
-                      <th className="w-[68px] px-2 text-right">OK</th>
-                      <th className="w-[68px] px-2 text-right">MAT</th>
-                      <th className="w-[68px] px-2 text-right">MAC</th>
-                      <th className="w-[68px] px-2 text-right">RWK</th>
-                    </>
-                  )}
-                  <th className="w-[178px] px-4 text-right">Action</th>
+        <div className="opening-types !mx-auto !w-[min(1020px,100%)]" aria-label="Production type">
+          {QUALITY_MODULES.map((item) => {
+            const activeType = item.id === module
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={activeType}
+                onClick={() => {
+                  if (!activeType) {
+                    setModule(item.id)
+                    setPage(1)
+                  }
+                }}
+              >
+                {item.label}
+                <span aria-hidden="true">
+                  <ArrowRight />
+                </span>
+              </button>
+            )
+          })}
+        </div>
+
+        <section
+          aria-label="Production records for inspection"
+          className="opening-machines !mt-[clamp(12px,2.2vh,20px)] !gap-2.5 !p-4 overflow-hidden"
+        >
+          {/* Search bar + pending record count */}
+          <div className="flex shrink-0 items-center justify-between gap-3">
+            <div className="relative w-full max-w-[360px]">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
+              <TextInput
+                value={query}
+                onChange={(e) => {
+                  setQuery(e.target.value)
+                  setPage(1)
+                }}
+                placeholder="Search machine, part, process, user…"
+                aria-label="Search pending records"
+                className="h-10 pl-9 pr-9 text-[14.5px] short:h-9"
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('')
+                    setPage(1)
+                  }}
+                  aria-label="Clear search"
+                  className="absolute right-1 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink"
+                >
+                  <X className="size-4" />
+                </button>
+              )}
+            </div>
+
+            <span className="text-[13.5px] font-semibold text-ink-3 tabular-nums">
+              {QUALITY_MODULES.find((m) => m.id === module)?.label} · {rows.length} pending record{rows.length === 1 ? '' : 's'}
+            </span>
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-hidden rounded-xl border border-line bg-surface">
+            <table className="flex max-h-full w-full flex-col text-left [--record-columns:74px_114px_116px_162px_minmax(0,1fr)_minmax(0,1fr)_144px] [&_tr]:grid [&_tr]:grid-cols-[var(--record-columns)] [&_tr]:items-center">
+              <thead className="shrink-0 overflow-hidden border-b border-line bg-accent-soft [scrollbar-gutter:stable] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5">
+                <tr className="h-10 text-[14px] font-extrabold text-ink-2 [&_th]:px-3 [&_th]:font-extrabold">
+                  <th>Shift</th>
+                  <th>Date</th>
+                  <th>Machine No.</th>
+                  <th>Part Number</th>
+                  <th>Description</th>
+                  <th>Process Name</th>
+                  <th>User Name</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="min-h-0 overflow-y-auto [scrollbar-gutter:stable] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:my-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-line-strong hover:[&::-webkit-scrollbar-thumb]:bg-ink-3">
                 {visible.map((r, index) => (
-                  <motion.tr layout={reduced ? false : "position"} initial={{ opacity: reduced ? 1 : 0, y: reduced ? 0 : 3 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : motionTokens.enter, delay: reduced ? 0 : index * motionTokens.stagger, ease: motionTokens.ease }} key={r.entryNo} className="h-[60px] border-b border-line text-[14.5px] last:border-0 short:h-[50px]">
-                    <td className="truncate px-4 font-bold tabular-nums">{r.entryNo}</td>
-                    <td className="truncate px-3 font-medium tabular-nums text-ink-2">{formatISODate(r.date)}</td>
-                    <td className="hidden truncate px-3 font-medium text-ink-2 xl:table-cell">{moduleById(r.module).short}</td>
-                    <td className="truncate px-3 font-semibold tabular-nums">{r.machine}</td>
-                    <td className="px-3">
-                      <div className="truncate font-semibold">{r.componentName}</div>
-                      <div className="truncate text-[12px] font-medium text-ink-3">
-                        {r.componentNo} · {r.operation}
-                      </div>
+                  <motion.tr
+                    key={r.entryNo}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`Inspect ${r.machine} ${r.componentNo} ${r.componentName}`}
+                    layout={reduced ? false : 'position'}
+                    initial={{ opacity: reduced ? 1 : 0, y: reduced ? 0 : 3 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{
+                      duration: reduced ? 0 : motionTokens.enter,
+                      delay: reduced ? 0 : index * motionTokens.stagger,
+                      ease: motionTokens.ease,
+                    }}
+                    onClick={() => handleSelectRecord(r)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault()
+                        handleSelectRecord(r)
+                      }
+                    }}
+                    className="cursor-pointer border-b border-line text-[14px] outline-none transition-colors duration-100 last:border-0 hover:bg-surface-2 focus-visible:bg-surface-2 active:bg-readonly"
+                  >
+                    <td className="whitespace-nowrap px-3 py-2 font-bold text-ink short:py-1.5">Shift {r.shift}</td>
+                    <td className="whitespace-nowrap px-3 py-2 font-medium tabular-nums text-ink-2 short:py-1.5">{formatISODate(r.date)}</td>
+                    <td className="whitespace-nowrap px-3 py-2 font-bold tabular-nums text-ink short:py-1.5">{r.machine}</td>
+                    <td className="px-3 py-2 font-semibold tabular-nums text-accent-hover short:py-1.5" title={r.componentNo}>
+                      <span className="line-clamp-2 break-words leading-snug">{r.componentNo}</span>
                     </td>
-                    {tab === 'pending' ? (
-                      <>
-                        <td className="px-3 text-right font-bold tabular-nums">{r.qty}</td>
-                        <td className="hidden px-3 xl:table-cell">
-                          <span className="rounded-full bg-amber-soft px-2.5 py-1 text-[12px] font-bold text-amber">Pending</span>
-                        </td>
-                      </>
-                    ) : (
-                      <>
-                        <td className="px-2 text-right font-bold tabular-nums text-ok">{r.inspection?.okQty}</td>
-                        <td className={`px-2 text-right font-bold tabular-nums ${r.inspection?.matRejQty ? 'text-rej' : 'text-ink-3'}`}>{r.inspection?.matRejQty}</td>
-                        <td className={`px-2 text-right font-bold tabular-nums ${r.inspection?.macRejQty ? 'text-amber' : 'text-ink-3'}`}>{r.inspection?.macRejQty}</td>
-                        <td className={`px-2 text-right font-bold tabular-nums ${r.inspection?.reworkQty ? 'text-accent' : 'text-ink-3'}`}>{r.inspection?.reworkQty ?? 0}</td>
-                      </>
-                    )}
-                    <td className="px-4 text-right">
-                      {tab === 'pending' ? (
-                        <button
-                          onClick={() => (p.onClearInspection ? p.onClearInspection(r.entryNo) : setLocalActive(r.entryNo))}
-                          className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-lg bg-accent px-3.5 text-[14px] font-bold text-white transition-[background-color,transform] duration-150 hover:bg-accent-hover active:scale-[0.97] short:h-10"
-                        >
-                          Clear Inspection
-                        </button>
-                      ) : (
-                        <button
-                          onClick={() => (p.onViewInspection ? p.onViewInspection(r.entryNo) : setLocalActive(r.entryNo))}
-                          className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-lg border border-line-strong px-3.5 text-[14px] font-semibold text-ink transition-[background-color,transform] duration-150 hover:bg-surface-2 active:scale-[0.97] short:h-10"
-                        >
-                          View Inspection
-                        </button>
-                      )}
+                    <td className="px-3 py-2 font-semibold text-ink short:py-1.5" title={r.componentName}>
+                      <span className="line-clamp-2 break-words leading-snug">{r.componentName}</span>
+                    </td>
+                    <td className="px-3 py-2 font-medium text-ink-2 short:py-1.5" title={r.operation}>
+                      <span className="line-clamp-2 break-words leading-snug">{r.operation}</span>
+                    </td>
+                    <td className="px-3 py-2 font-medium text-ink-2 short:py-1.5" title={r.employee.name}>
+                      <span className="line-clamp-2 break-words leading-snug">{r.employee.name}</span>
+                      {r.status==='partial' && <small className="block text-accent">Partially Inspected</small>}
                     </td>
                   </motion.tr>
                 ))}
               </tbody>
             </table>
+
             {visible.length === 0 && (
-              <div className="state-enter flex h-48 flex-col items-center justify-center gap-1 text-center">
-                <p className="text-[16px] font-bold">{filtered ? 'No entries match these filters' : tab === 'pending' ? 'No inspections pending' : 'No cleared inspections yet'}</p>
+              <div className="state-enter flex h-40 flex-col items-center justify-center gap-1 text-center">
+                <p className="text-[16px] font-bold">
+                  {query.trim() ? 'No matching pending records' : 'No pending records for this production type'}
+                </p>
                 <p className="text-[14px] font-medium text-ink-3">
-                  {filtered ? 'Clear the filters to see every entry.' : tab === 'pending' ? 'Every saved production entry has been inspected.' : 'Cleared entries appear here.'}
+                  {query.trim() ? 'Clear the search filter to see all pending records.' : 'Select another production type to view pending records.'}
                 </p>
               </div>
             )}
           </div>
 
           {/* Pagination */}
-          <div className="flex h-14 shrink-0 items-center justify-between border-t border-line px-4 short:h-12">
+          <div className="flex h-11 shrink-0 items-center justify-between border-t border-line pt-2">
             <span className="text-[13px] font-semibold text-ink-3 tabular-nums">
-              {rows.length ? `Showing ${(current - 1) * PAGE_SIZE + 1}–${Math.min(current * PAGE_SIZE, rows.length)} of ${rows.length}` : '0 entries'}
+              {rows.length
+                ? `Showing ${(current - 1) * PAGE_SIZE + 1}–${Math.min(current * PAGE_SIZE, rows.length)} of ${rows.length}`
+                : '0 entries'}
             </span>
             <div className="flex items-center gap-1.5">
               <PageBtn disabled={current <= 1} onClick={() => setPage(current - 1)} label="Previous page">
@@ -239,8 +234,11 @@ export default function QualityInspectionList(props: Props) {
               {Array.from({ length: pages }, (_, i) => i + 1).map((n) => (
                 <button
                   key={n}
+                  type="button"
                   onClick={() => setPage(n)}
-                  className={`size-11 rounded-lg text-[14px] font-bold tabular-nums transition-colors duration-150 short:size-10 ${n === current ? 'text-white' : 'text-ink-2 hover:bg-surface-2'}`}
+                  className={`size-10 rounded-lg text-[14px] font-bold tabular-nums transition-colors duration-150 ${
+                    n === current ? 'bg-chrome text-white' : 'text-ink-2 hover:bg-surface-2'
+                  }`}
                 >
                   {n}
                 </button>
@@ -250,18 +248,14 @@ export default function QualityInspectionList(props: Props) {
               </PageBtn>
             </div>
           </div>
-        </div>
-      </div>
+        </section>
+      </main>
 
-      <IntermediateInspectionModal
-        open={(p.state === 'inspection' || p.state === 'view' || (!p.onClearInspection && !!localActive)) && !!active && p.state !== 'inspected'}
-        record={active}
-        mode={p.state === 'view' || active?.status === 'cleared' ? 'view' : 'edit'}
-        onCancel={() => (p.onCloseModal ? p.onCloseModal() : setLocalActive(undefined))}
-        onSave={p.onSaveInspection ?? (() => setLocalActive(undefined))}
-      />
       <InspectionSuccessModal open={p.state === 'inspected'} record={active} onDone={p.onCloseModal} />
-    </TabletAppShell>
+      <ToastViewport />
+      <GlobalVirtualKeyboard />
+      <GlobalNumericKeypad />
+    </div>
   )
 }
 
@@ -278,10 +272,11 @@ export const argTypes = {
 function PageBtn({ disabled, onClick, label, children }: { disabled: boolean; onClick: () => void; label: string; children: React.ReactNode }) {
   return (
     <button
+      type="button"
       disabled={disabled}
       onClick={onClick}
       aria-label={label}
-      className="flex size-11 items-center justify-center rounded-lg border border-line text-ink-2 transition-colors duration-150 hover:bg-surface-2 disabled:opacity-40 short:size-10"
+      className="flex size-10 items-center justify-center rounded-lg border border-line text-ink-2 transition-colors duration-150 hover:bg-surface-2 disabled:opacity-40"
     >
       {children}
     </button>

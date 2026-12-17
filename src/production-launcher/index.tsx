@@ -5,11 +5,12 @@ import { ArrowRight } from 'lucide-react'
 import type { NavId } from '../shared/components/HeaderNavigation'
 import { Header } from '../shared/components/Header'
 import { MachineSelector } from '../shared/components/MachineSelector'
-import { MACHINES, MODULES, PLANS, type ModuleId } from '../shared/data/mock'
+import { MACHINES, MODULES, PLANS, type Employee, type ModuleId } from '../shared/data/mock'
 import './opening.css'
 
 type Props = {
   onNavigate?: (id: NavId) => void
+  employee?: Employee
   greeting?: string
   initialModule?: ModuleId
   initialMachine?: string
@@ -33,15 +34,15 @@ function MachinePane({ children }: { children: React.ReactNode }) {
 }
 
 export default function ProductionLauncher({
-  greeting = args.greeting, initialModule = 'cnc', initialMachine, running, onSelect, onNavigate,
+  greeting = args.greeting, initialModule = 'cnc', initialMachine, running, employee, onSelect, onNavigate,
 }: Props) {
   const [module, setModule] = useState(initialModule)
-  const [machine, setMachine] = useState(initialMachine ?? (initialModule === 'cnc' ? 'CNC-03' : ''))
+  const [machine, setMachine] = useState(initialMachine ?? '')
   const machines = MACHINES.filter(item => item.module === module)
   const plan = PLANS[machine]
   return (
     <div className="opening-screen industrial-background">
-      <Header menu="" active="production" onNavigate={onNavigate} />
+      <Header menu="" active="production" employee={employee} onNavigate={onNavigate} />
       <main className="opening-content">
         <div className="opening-title">
           <h1>{greeting}</h1>
@@ -65,8 +66,12 @@ export default function ProductionLauncher({
                 value={machine}
                 running={running}
                 onChange={(id) => {
+                  if (running?.[id]) {
+                    setMachine('')
+                    onSelect?.(module, id)
+                    return
+                  }
                   setMachine(id)
-                  if (running?.[id]) onSelect?.(module, id)
                 }}
               />
             </MachinePane>

@@ -7,10 +7,16 @@ import { AlertCircle, CheckCircle2, Delete, Eye, EyeOff, LogIn } from 'lucide-re
 
 import { Logo } from '../shared/components/Logo'
 import { Button } from '../shared/components/Button'
-import { Field, TextInput } from '../shared/components/Field'
+import { Field, SelectInput, TextInput } from '../shared/components/Field'
+import { GlobalNumericKeypad } from '../shared/components/GlobalNumericKeypad'
+import { GlobalVirtualKeyboard } from '../shared/components/GlobalVirtualKeyboard'
 import { ToastViewport, showToast } from '../shared/components/Toast'
+import { EMPLOYEES, employeeById } from '../shared/data/mock'
+import { useNativeViewportShift, useOverlayShift } from '../shared/lib/inputOverlay'
 
-type Props = Partial<typeof args> & { onLogin?: (userId: string) => void | Promise<void> }
+type Props = Partial<typeof args> & {
+  onLogin?: (userId: string) => void | Promise<void>
+}
 
 const DEFAULT_PIN = '0000'
 const PIN_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'back'] as const
@@ -20,6 +26,8 @@ type PinStatus = 'idle' | 'success' | 'error'
 export default function Login(props: Props) {
   const { state, userId: initialUser, onLogin } = { ...args, ...props }
   const { pinLogin } = useSettings()
+  const { target: shiftTarget, shiftY } = useOverlayShift()
+  useNativeViewportShift()
   const reduced = useReducedMotion()
   const [userId, setUserId] = useState(initialUser)
   const [password, setPassword] = useState(state === 'default' ? '' : 'password')
@@ -40,11 +48,13 @@ export default function Login(props: Props) {
   const verifyPin = (candidate: string) => {
     if (timerRef.current) clearTimeout(timerRef.current)
     if (!userId.trim()) {
-      setError('Enter your User ID.')
-      showToast('Enter your User ID.')
+      setError('Select your Employee ID.')
+      showToast('Select your Employee ID.')
       return
     }
-    if (candidate === DEFAULT_PIN) {
+    const emp = employeeById(userId)
+    const expectedPin = emp?.pin ?? DEFAULT_PIN
+    if (candidate === expectedPin) {
       setError('')
       setPinStatus('success')
       timerRef.current = setTimeout(() => {
@@ -119,36 +129,63 @@ export default function Login(props: Props) {
 
   return (
     <main className="flex h-screen w-full items-center justify-center overflow-hidden industrial-background p-6 short:p-3">
-      <div className="flex w-full max-w-[420px] flex-col items-center gap-5 short:gap-3">
+      <div
+        className="flex w-full max-w-[420px] flex-col items-center gap-5 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] short:gap-3"
+        style={shiftTarget === 'main' && shiftY !== 0 ? { transform: `translateY(${shiftY}px)` } : undefined}
+      >
         <Logo tone="dark" />
 
         <form onSubmit={submit} className="w-full rounded-2xl bg-surface p-7 short:p-5 sign-in-shadow">
-          <h1 className="text-[22px] font-bold tracking-tight text-ink short:text-[20px]">Operator sign in</h1>
+          <h1 className="text-[22px] font-bold tracking-tight text-ink short:text-[20px]">Sign in</h1>
           <p className="mt-1 text-[14px] font-medium text-ink-3">
-            {pinLogin ? 'Enter your User ID and 4-digit PIN (default 0000).' : 'Use the ID on your employee badge.'}
+            {pinLogin
+              ? 'Select your Employee ID and enter your 4-digit PIN.'
+              : 'Select your Employee ID and enter your password.'}
           </p>
 
           <div className="mt-5 flex flex-col gap-4 short:mt-3 short:gap-2.5">
-            <Field label="User ID">
-              <TextInput
-                value={userId}
-                onChange={(e) => setUserId(e.target.value)}
-                placeholder="e.g. EMP-1042"
-                autoComplete="username"
-                autoCapitalize="characters"
-                invalid={!!error && !userId}
-              />
-            </Field>
+            {EMPLOYEES.length > 1 ? (
+              <Field label="Employee ID">
+                <SelectInput
+                  aria-label="Employee ID"
+                  value={userId}
+                  onChange={(e) => {
+                    setUserId(e.target.value)
+                    setPin('')
+                    setPinStatus('idle')
+                    setError('')
+                  }}
+                  invalid={!!error && !userId}
+                >
+                  {EMPLOYEES.map((emp) => (
+                    <option key={emp.id} value={emp.id}>
+                      {`${emp.id} · ${emp.name}`}
+                    </option>
+                  ))}
+                </SelectInput>
+              </Field>
+            ) : (
+              <Field label="User ID">
+                <TextInput
+                  value={userId}
+                  onChange={(e) => setUserId(e.target.value)}
+                  placeholder="e.g. EMP-1042"
+                  autoComplete="username"
+                  autoCapitalize="characters"
+                  invalid={!!error && !userId}
+                />
+              </Field>
+            )}
 
             {pinLogin ? (
               <div className="flex flex-col gap-3 short:gap-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-[13px] font-semibold text-ink-2">Enter PIN</span>
+                  <span className="text-[14px] font-semibold text-ink-2">Enter PIN</span>
                   <button
                     type="button"
                     onClick={() => setShow((s) => !s)}
                     aria-label={show ? 'Hide PIN' : 'Show PIN'}
-                    className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-[12.5px] font-semibold text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink"
+                    className="inline-flex min-h-8 items-center gap-1 rounded-md px-2 text-[13.5px] font-semibold text-ink-3 transition-colors hover:bg-surface-2 hover:text-ink"
                   >
                     {show ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
                     {show ? 'Hide' : 'Show'}
@@ -306,6 +343,8 @@ export default function Login(props: Props) {
         </form>
       </div>
       <ToastViewport />
+      <GlobalVirtualKeyboard />
+      <GlobalNumericKeypad />
     </main>
   )
 }

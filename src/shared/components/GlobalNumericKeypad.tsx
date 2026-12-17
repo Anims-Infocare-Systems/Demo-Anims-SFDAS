@@ -87,6 +87,7 @@ export function GlobalNumericKeypad() {
   return (
     <NumericKeypad
       open={numericKeypad && !!active}
+      activeEl={active?.el ?? null}
       label={active?.label ?? 'Production Qty'}
       value={active?.value ?? ''}
       max={active?.max ?? 99999999}
