@@ -40,7 +40,7 @@ export default function Login(props: Props) {
   const { target: shiftTarget, shiftY } = useOverlayShift()
   useNativeViewportShift()
   const reduced = useReducedMotion()
-  const [userId, setUserId] = useState(initialUser)
+  const [userId, setUserId] = useState(() => initialUser || (access ? (employees[0]?.id ?? '') : ''))
   const [password, setPassword] = useState(state === 'default' ? '' : 'password')
   const [pin, setPin] = useState('')
   const [pinStatus, setPinStatus] = useState<PinStatus>('idle')
