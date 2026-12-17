@@ -1,7 +1,7 @@
 import React from 'react'
 
 import { Header } from './Header'
-import type { NavId } from './HeaderNavigation'
+import { QualityVisit, type NavId } from './HeaderNavigation'
 import type { Employee } from '../data/mock'
 import { GlobalNumericKeypad } from './GlobalNumericKeypad'
 import { GlobalVirtualKeyboard } from './GlobalVirtualKeyboard'
@@ -23,6 +23,7 @@ export function TabletAppShell({
   children: React.ReactNode
 }) {
   const { target, shiftY } = useOverlayShift()
+  const paused = React.useContext(QualityVisit) && active === 'production'
   useNativeViewportShift()
 
   return (
@@ -36,9 +37,11 @@ export function TabletAppShell({
           {children}
         </div>
       </main>
-      <ToastViewport />
-      <GlobalVirtualKeyboard />
-      <GlobalNumericKeypad />
+      {!paused && <>
+        <ToastViewport />
+        <GlobalVirtualKeyboard />
+        <GlobalNumericKeypad />
+      </>}
     </div>
   )
 }

@@ -417,7 +417,9 @@ export default function ProductionSetup(props: Props) {
   }
 
   return (
-    <TabletAppShell menu={`${mod.name} · Entry`} active="production" employee={employee} onNavigate={(id) => requestLeave(() => onNavigate?.(id))}>
+    <TabletAppShell menu={`${mod.name} · Entry`} active="production" employee={employee} onNavigate={(id) =>
+      id === 'quality' ? onNavigate?.(id) : requestLeave(() => onNavigate?.(id))
+    }>
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-8 py-5 short:px-5 short:py-3">
         <div className="mx-auto mt-[22px] flex min-h-0 w-full max-w-[1160px] flex-1 flex-col gap-3.5 short:mt-2 short:gap-2.5 [&_label>span:first-child]:font-extrabold">
           {/* Top bar + centered 4 KPI cards */}
@@ -431,7 +433,7 @@ export default function ProductionSetup(props: Props) {
               <ArrowLeft className="size-4.5" />
             </button>
 
-            <div className="relative -top-[20px] grid w-full max-w-[1000px] grid-cols-4 justify-self-center gap-3.5 short:top-0 short:gap-2">
+            <div className="relative -top-[20px] grid w-full max-w-[1000px] grid-cols-2 min-[920px]:grid-cols-4 justify-self-center gap-3.5 short:top-0 short:gap-2">
               <KpiChip icon={<Target className="size-6 text-accent short:size-4.5" />} label="OEE" value={`${oee.toFixed(1)} %`} tone="accent" />
               <KpiChip icon={<Settings className="size-6 text-ok short:size-4.5" />} label="Machine Eff." value={`${machineEfficiency.toFixed(1)} %`} tone="ok" />
               <KpiChip icon={<Users className="size-6 text-ink-2 short:size-4.5" />} label="Operator Eff." value={`${operatorEfficiency.toFixed(1)} %`} tone="neutral" />
@@ -621,7 +623,7 @@ export default function ProductionSetup(props: Props) {
               </div>
             </div>
 
-            <div className="grid grid-cols-5 gap-2.5">
+            <div className="grid grid-cols-2 min-[900px]:grid-cols-5 gap-2.5">
               <QtyStatTile
                 label="Target Qty"
                 value={form.targetQty}
@@ -971,12 +973,12 @@ export default function ProductionSetup(props: Props) {
             viewBox="0 0 64 58"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
-            className="size-14 drop-shadow-[0_8px_16px_rgba(221,83,9,0.26)]"
+            className="size-14 drop-shadow-[0_8px_16px_var(--warning-tint,rgba(221,83,9,0.26))]"
             aria-hidden="true"
           >
             <path
               d="M25.67 4.71C28.48 -0.15 35.52 -0.15 38.33 4.71L62.04 45.77C64.85 50.64 61.34 56.72 55.71 56.72H8.29C2.66 56.72 -0.85 50.64 1.96 45.77L25.67 4.71Z"
-              fill="#DD5309"
+              fill="var(--blue-accent,#DD5309)"
             />
             <rect x="29.5" y="18.5" width="5" height="18" rx="2.5" fill="#FFFFFF" />
             <circle cx="32" cy="43.5" r="2.75" fill="#FFFFFF" />
@@ -1007,116 +1009,6 @@ export default function ProductionSetup(props: Props) {
           </div>
         </div>
       </Modal>
-
-      <Modal open={completeOpen} onDismiss={() => setCompleteOpen(false)} className="max-w-[740px]">
-        <div className="flex items-center justify-between border-b border-line bg-surface-2 px-6 py-4">
-          <h2 className="text-[18px] font-extrabold tracking-tight text-ink">Complete Production</h2>
-          <button
-            type="button"
-            onClick={() => setCompleteOpen(false)}
-            aria-label="Close complete production"
-            className="flex size-9 items-center justify-center rounded-lg text-ink-3 transition-colors duration-150 hover:bg-surface hover:text-ink"
-          >
-            <X className="size-5" />
-          </button>
-        </div>
-
-        <div className="flex flex-col gap-5 p-6">
-          <div className="grid grid-cols-3 gap-4 rounded-xl border border-line bg-surface-2/70 px-4 py-3">
-            <div>
-              <div className="text-[13px] font-semibold text-ink-3">Target Quantity</div>
-              <div className="text-[16px] font-extrabold tabular-nums text-ink">{targetNum.toLocaleString()} Nos</div>
-            </div>
-            <div>
-              <div className="text-[13px] font-semibold text-ink-3">Already Recorded</div>
-              <div className="text-[16px] font-extrabold tabular-nums text-ink">{cumulativeTotal.toLocaleString()} pcs</div>
-            </div>
-            <div>
-              <div className="text-[13px] font-semibold text-ink-3">Balance Quantity</div>
-              <div className="text-[16px] font-extrabold tabular-nums text-accent-hover">{balanceQty.toLocaleString()} pcs</div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {(
-              [
-                ['ok', 'OK Pcs'],
-                ['mat', 'Material Rejection Pcs'],
-                ['mac', 'Machine Rejection Pcs'],
-                ['rework', 'Rework Pcs'],
-              ] as const
-            ).map(([k, lbl]) => (
-              <Field key={k} label={lbl}>
-                <input
-                  aria-label={lbl}
-                  inputMode="numeric"
-                  placeholder="0"
-                  value={completeQtys[k]}
-                  onChange={(e) => {
-                    if (/^\d*$/.test(e.target.value)) setCompleteQtys((p) => ({ ...p, [k]: e.target.value }))
-                  }}
-                  className="h-11 w-full rounded-lg border border-line-strong bg-surface px-3 text-center text-[16px] font-extrabold tabular-nums text-ink outline-none focus:border-accent focus:ring-3 focus:ring-accent/15"
-                />
-              </Field>
-            ))}
-          </div>
-
-          <div className="flex items-center justify-between text-[14px]">
-            <span className="font-semibold text-ink-2">
-              Final Total: <strong className="font-extrabold tabular-nums text-ink">{(cumulativeTotal + completeTotal).toLocaleString()} pcs</strong>
-            </span>
-            {balanceQty > 0 && (
-              <button
-                type="button"
-                onClick={() => setCompleteQtys((p) => ({ ...p, ok: String(balanceQty) }))}
-                className="font-bold text-accent hover:underline"
-              >
-                Fill balance ({balanceQty.toLocaleString()}) as OK
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center justify-end gap-3 pt-1">
-            <Button variant="secondary" onClick={() => setCompleteOpen(false)}>
-              Cancel
-            </Button>
-            <Button variant="primary" onClick={handleConfirmComplete}>
-              Confirm &amp; Complete
-            </Button>
-          </div>
-        </div>
-      </Modal>
-
-      <Modal
-        open={!!completedPopup}
-        onDismiss={() => {
-          setCompletedPopup(null)
-          if (pendingSetupPayload && pendingFinalEntry) onComplete?.(pendingSetupPayload, pendingFinalEntry)
-        }}
-        className="max-w-[430px]"
-      >
-        <div className="flex flex-col items-center px-8 pb-7 pt-8 text-center">
-          <SuccessBadge />
-          <h2 className="mt-4 text-[22px] font-extrabold leading-snug tracking-tight text-ink">
-            Production completed successfully.
-          </h2>
-          {completedPopup && (
-            <p className="mt-2 text-[14px] font-semibold tabular-nums text-ink-2">
-              Total produced: {completedPopup.total.toLocaleString()} pcs
-            </p>
-          )}
-          <Button
-            variant="primary"
-            onClick={() => {
-              setCompletedPopup(null)
-              if (pendingSetupPayload && pendingFinalEntry) onComplete?.(pendingSetupPayload, pendingFinalEntry)
-            }}
-            className="mt-6 w-full"
-          >
-            Done
-          </Button>
-        </div>
-      </Modal>
     </TabletAppShell>
   )
 }
@@ -1139,10 +1031,10 @@ function KpiChip({
         ? 'border-ok/25 bg-ok-soft/60'
         : tone === 'amber'
           ? 'border-amber/25 bg-amber-soft/60'
-          : 'border-line bg-surface'
+          : 'border-line bg-[color:var(--color-performance,var(--color-surface))]'
   return (
-    <div className={`flex min-h-[86px] items-center gap-4 rounded-2xl border px-5 py-4 shadow-[0_1px_2px_rgba(22,22,22,0.03)] short:min-h-[64px] short:gap-3 short:px-3.5 short:py-2.5 ${bg}`}>
-      <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-surface shadow-2xs short:size-9">{icon}</div>
+    <div className={`flex min-h-[86px] items-center gap-4 rounded-2xl border px-5 py-4 shadow-[0_1px_2px_rgba(22,22,22,0.03)] short:min-h-[64px] short:gap-3 short:px-3.5 short:py-2.5 max-[1180px]:gap-2 max-[1180px]:px-2.5 max-[1180px]:py-2 max-[1180px]:min-h-16 ${bg}`}>
+      <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-surface shadow-2xs short:size-9 max-[1180px]:size-9">{icon}</div>
       <div className="min-w-0 leading-tight">
         <div className="truncate text-[15.5px] font-extrabold text-ink short:text-[13px]">{label}</div>
         <div className="text-[26px] font-extrabold tabular-nums text-ink short:text-[20px]">{value}</div>

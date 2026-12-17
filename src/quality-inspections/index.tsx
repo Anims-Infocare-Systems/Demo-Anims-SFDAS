@@ -16,6 +16,7 @@ import { formatISODate } from '../shared/lib/time'
 import '../production-launcher/opening.css'
 
 type Props = Partial<typeof args> & {
+  initialModule?: ModuleId
   records?: ProductionRecord[]
   employee?: Employee
   activeEntryNo?: string
@@ -40,7 +41,7 @@ export default function QualityInspectionList(props: Props) {
   const [local,setLocal]=useState(SEED_RECORDS)
   const records = p.records ?? local
 
-  const [module, setModule] = useState<ModuleId>('cnc')
+  const [module, setModule] = useState<ModuleId>(p.initialModule ?? 'cnc')
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
 

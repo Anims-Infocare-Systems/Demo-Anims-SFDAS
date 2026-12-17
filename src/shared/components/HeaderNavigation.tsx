@@ -2,24 +2,20 @@ import React, { useEffect, useRef } from 'react'
 import { LogOut, Menu, Settings } from 'lucide-react'
 
 import { openSettingsModal } from '../lib/settings'
-import { hasQualityAccess, type Employee } from '../data/mock'
 import { SettingsModal } from './SettingsModal'
 
 export type NavId = 'production' | 'quality' | 'logout'
-const navItems: readonly [NavId, string][] = [
-  ['quality', 'Quality'],
-]
+// A temporary inspector session keeps the operator's screen mounted underneath.
+export const QualityVisit = React.createContext(false)
 
 export function HeaderNavigation({
   active,
-  employee,
   onNavigate,
 }: {
   active?: NavId
-  employee?: Employee
   onNavigate: (id: NavId) => void
 }) {
-  const visibleItems = navItems.filter(([id]) => id === 'quality' && hasQualityAccess(employee))
+  const visiting = React.useContext(QualityVisit)
   const ref = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
     function dismiss(event: PointerEvent) {
@@ -28,6 +24,7 @@ export function HeaderNavigation({
     document.addEventListener('pointerdown', dismiss)
     return () => document.removeEventListener('pointerdown', dismiss)
   }, [])
+  if (visiting && active === 'production') return null
   return (
     <>
       <details ref={ref} className="relative shrink-0" onKeyDown={event => {
@@ -36,11 +33,12 @@ export function HeaderNavigation({
           ref.current.querySelector('summary')?.focus()
         }
       }}>
-        <summary aria-label="Navigation" className="flex size-11 cursor-pointer list-none items-center justify-center rounded-lg hover:bg-white/10 [&::-webkit-details-marker]:hidden"><Menu size={20}/></summary>
+        <summary aria-label="Navigation" className="group flex size-11 cursor-pointer list-none items-center justify-center rounded-lg focus-visible:outline-white [&::-webkit-details-marker]:hidden">
+          <span className="flex size-8 items-center justify-center rounded-lg bg-accent group-hover:bg-accent-hover">
+            <Menu size={20} />
+          </span>
+        </summary>
         <nav aria-label="Application navigation" className="absolute right-0 top-full z-50 w-40 rounded-xl border border-line bg-surface p-1 text-ink shadow-lg">
-          {visibleItems.map(([id,label]) => <button key={id} type="button" aria-current={active===id?'page':undefined}
-            className="block min-h-11 w-full rounded-lg px-4 text-left text-sm font-semibold hover:bg-surface-2 focus-visible:bg-surface-2"
-            onClick={() => { if (ref.current) ref.current.open=false; onNavigate(id) }}>{label}</button>)}
           <button type="button"
             className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3.5 text-left text-sm font-semibold hover:bg-surface-2 focus-visible:bg-surface-2"
             onClick={() => { if (ref.current) ref.current.open=false; openSettingsModal() }}>

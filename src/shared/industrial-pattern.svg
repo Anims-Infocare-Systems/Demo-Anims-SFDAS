@@ -13,7 +13,9 @@
     <g id="bolt"><path d="M8 1h12v6H8zm3 6h6v21h-6zm0 5 6-2m-6 7 6-2m-6 7 6-2"/></g>
     <g id="factory"><path d="M1 27V12l9 5V9l9 6V5l8 6v16zM6 22h3m4 0h3m4 0h3"/></g>
   </defs>
-  <g fill="none" stroke="#655f57" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".13">
+  <style>#blue:target { stroke: #002D5D; }</style>
+  <g/>
+  <g id="blue" fill="none" stroke="#655f57" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".13">
     <use href="#control" x="16" y="34"/><use href="#caliper" x="112" y="34"/><use href="#gear" x="208" y="34"/><use href="#timer" x="304" y="34"/>
     <use href="#bearing" x="64" y="130"/><use href="#bit" x="160" y="130"/><use href="#check" x="256" y="130"/><use href="#nut" x="352" y="130"/>
     <use href="#diameter" x="16" y="226"/><use href="#wheel" x="112" y="226"/><use href="#bolt" x="208" y="226"/><use href="#factory" x="304" y="226"/>

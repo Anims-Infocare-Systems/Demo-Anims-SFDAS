@@ -21,7 +21,7 @@
 .setup-route label{display:flex;align-items:center;gap:4px;padding:0 12px;background:var(--color-surface-2);border-left:1px solid var(--color-line)}
 .setup-route label input{min-width:0;width:100%;text-align:right;font-weight:650}
 .setup-period{min-width:0}
-.setup-period i{display:inline-block;width:20px;height:9px;border-radius:5px;background:#ffb38d;margin-right:8px}
+.setup-period i{display:inline-block;width:20px;height:9px;border-radius:5px;background:var(--blue-line-strong, #ffb38d);margin-right:8px}
 .setup-period i[data-running=true]{background:var(--color-accent)}
 .setup-period>div{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
 .setup-period>div>span{font-size:13px;font-weight:600;color:var(--color-ink-3)}

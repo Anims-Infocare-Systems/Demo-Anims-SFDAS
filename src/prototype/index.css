@@ -7,6 +7,169 @@
 
 @source '../shared';
 
+:root[data-blue-theme] {
+  --blue-charcoal: #011E3D;
+  --blue-navy: #002D5D;
+  --blue-steel: #356B96;
+  --blue-slate: #1B4B75;
+  --blue-ice: #D9EBFB;
+  --blue-mist: #EDF3FC;
+
+  --color-chrome: var(--blue-charcoal);
+  --color-rail: var(--blue-navy);
+  --color-rail-hover: var(--blue-slate);
+  --color-canvas: #F9FAFE;
+  --color-surface: #FFFFFF;
+  --color-surface-2: var(--blue-mist);
+  --color-section: #E1EAF9;
+  --color-readonly: var(--blue-mist);
+  --color-line: #CFD7E2;
+  --color-line-strong: color-mix(in srgb, var(--blue-navy) 55%, var(--color-line));
+  --color-ink: #0D1724;
+  --color-ink-2: #4A5B6E;
+  --color-ink-3: var(--color-ink-2);
+  --color-accent: var(--blue-steel);
+  --color-accent-hover: var(--blue-slate);
+  --color-accent-soft: var(--blue-ice);
+  --color-cream: var(--blue-ice);
+  --primary-fill: linear-gradient(155deg, var(--blue-steel), var(--blue-slate));
+
+  --color-ok: #16843D;
+  --color-ok-soft: #E1F7EC;
+  --color-rej: #D92332;
+  --color-rej-soft: #FCE4E7;
+  --color-amber: #C47D0E;
+  --color-amber-soft: #FFF0D0;
+  --color-performance: #EEE7FA;
+  --machine-text: color-mix(in srgb, var(--color-amber) 65%, black);
+  --ok-text: color-mix(in srgb, var(--color-ok) 82%, black);
+  --rej-text: color-mix(in srgb, var(--color-rej) 85%, black);
+  --color-peach: var(--blue-mist);
+  --color-black: var(--color-chrome);
+  --color-slate-50: var(--color-surface-2);
+  --color-slate-500: var(--color-ink-3);
+  --color-red-700: var(--color-rej);
+
+  /* Blue-only aliases let fixed colours retain their exact default fallbacks. */
+  --blue-accent: var(--color-accent);
+  --blue-line-strong: var(--color-line-strong);
+  --blue-line: var(--color-line);
+  --blue-ink-3: var(--color-ink-3);
+  --blue-ink-2: var(--color-ink-2);
+  --blue-rail: var(--color-rail);
+  --blue-readonly: var(--color-readonly);
+  --blue-surface-2: var(--color-surface-2);
+  --blue-peach: var(--color-peach);
+  --blue-backdrop: rgb(0 0 0 / 40%);
+  --blue-accent-hover: var(--color-accent-hover);
+  --blue-canvas: var(--color-canvas);
+  --blue-ink: var(--color-ink);
+  --blue-surface: var(--color-surface);
+  --blue-ok: var(--color-ok);
+  --blue-amber: var(--color-amber);
+  --blue-chrome: var(--color-chrome);
+  --focus-tint: color-mix(in srgb, var(--color-accent) 14%, transparent);
+  --warning-tint: color-mix(in srgb, var(--color-accent) 26%, transparent);
+}
+
+[data-blue-theme] .text-amber { color: var(--machine-text); }
+
+/* Preserve readable supporting text on tinted surfaces and dark keyboards. */
+[data-blue-theme] :is(input, textarea)::placeholder,
+[data-blue-theme] .text-ink-3\/60 { color: var(--color-ink-3); }
+[data-blue-theme] :is(.text-white\/30, .text-white\/35, .text-white\/45,
+                      .text-white\/50, .text-white\/60, .text-white\/70) {
+  color: var(--blue-mist);
+}
+[data-blue-theme] .bg-accent-soft .text-accent { color: var(--blue-navy); }
+[data-blue-theme] :is(input, select, textarea, button).border-line:not(:focus, :hover, :disabled) {
+  border-color: var(--color-line-strong);
+}
+/* Draw a half-pixel stroke without shrinking the PIN key or its focus ring. */
+.pin-key { position: relative; }
+.pin-key::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 200%;
+  height: 200%;
+  border: 1px solid;
+  border-color: inherit;
+  border-radius: calc(2 * var(--radius-xl));
+  transform: scale(.5);
+  transform-origin: top left;
+  pointer-events: none;
+}
+[data-blue-theme] :is(input, select, textarea) { accent-color: var(--color-accent); }
+[data-blue-theme] button.bg-accent:enabled:active { background-color: var(--blue-charcoal); }
+[data-blue-theme] button.disabled\:bg-line-strong:disabled {
+  background-color: var(--color-readonly);
+  color: var(--color-ink-3);
+}
+[data-blue-theme] button.bg-accent[aria-busy="true"] {
+  background-color: var(--color-accent);
+  color: var(--color-surface);
+}
+
+/* Invert primary actions on dark panels so their edges remain visible. */
+[data-blue-theme] .fixed.bg-chrome {
+  --color-chrome: var(--blue-charcoal);
+}
+[data-blue-theme] .fixed.bg-chrome button.bg-accent:enabled {
+  background-color: var(--blue-ice);
+  color: var(--blue-navy);
+}
+[data-blue-theme] .fixed.bg-chrome button.bg-accent:enabled:hover { background-color: var(--color-surface); }
+[data-blue-theme] .fixed.bg-chrome button.bg-accent:enabled:active { background-color: var(--blue-mist); }
+[data-blue-theme] .fixed.bg-chrome .animate-pulse.bg-accent { background-color: var(--blue-ice); }
+
+[data-blue-theme] .industrial-background { background-image: url('../shared/industrial-pattern.svg#blue'); }
+
+/* Use the original rotating seal as the colour mask, retaining its separate tick. */
+[data-blue-theme] img[src="/success-badge-bg.png"] {
+  content: linear-gradient(var(--color-ok), var(--color-ok));
+  mask: url('/success-badge-bg.png') center / contain no-repeat;
+}
+
+
+[data-blue-theme] {
+  & .sign-in-shadow button[type="submit"] {
+    --primary-fill: none;
+    --color-accent: var(--color-chrome);
+    --color-accent-hover: var(--blue-navy);
+  }
+  & h2.bg-accent, & thead.bg-accent-soft, & .border-b.bg-surface-2 {
+    background-color: var(--color-section);
+    color: var(--blue-navy);
+  }
+  & .text-accent { color: var(--blue-slate); }
+  & .text-ok { color: var(--ok-text); }
+  & .text-rej, & .qc-page input[aria-invalid="true"] { color: var(--rej-text); }
+  & .qc-page .qc-checks td:last-child .choice[aria-pressed="true"] {
+    color: var(--color-ink);
+  }
+  & :is(input, select, textarea):focus:not([aria-invalid="true"]) {
+    border-color: var(--color-accent);
+  }
+  & button.bg-accent:is(.hover\:bg-accent-hover, .hover\:brightness-95):enabled:not(:hover, :active, .rounded-full, .fixed.bg-chrome *),
+  & .opening-plan button:enabled:not(:hover, :active) {
+    background-image: var(--primary-fill);
+  }
+  & .opening-types button[aria-pressed="true"] {
+    background-color: var(--color-chrome);
+    color: var(--color-surface);
+  }
+  & .opening-types button[aria-pressed="true"] span { color: var(--color-surface); }
+  & .opening-machines {
+    background-color: #EFF3F8;
+  }
+  & .opening-machine-pane {
+    --color-readonly: #D4DAE1;
+    --color-line-strong: color-mix(in srgb, var(--blue-navy) 62%, var(--color-line));
+  }
+  & .opening-machine-pane button:disabled { border-color: #AAB5C2; }
+}
+
 /* Height-aware layouts: small tablets (960 × 600) and on-screen keyboards. */
 @custom-variant short (@media (max-height: 700px));
 
@@ -122,8 +285,8 @@ input[type='number']::-webkit-outer-spin-button {
 }
 
 .app-select:is(:focus-visible, :open):not([aria-invalid="true"]) {
-  border-color: #e38652;
-  box-shadow: 0 0 0 2px rgb(221 83 9 / 14%);
+  border-color: var(--blue-accent, #e38652);
+  box-shadow: 0 0 0 2px var(--focus-tint, rgb(221 83 9 / 14%));
   outline: none;
 }
 
@@ -147,7 +310,7 @@ input[type='number']::-webkit-outer-spin-button {
     background: var(--color-surface);
     box-shadow: 0 8px 24px rgb(36 30 23 / 10%);
     scrollbar-width: thin;
-    scrollbar-color: #e68a57 transparent;
+    scrollbar-color: var(--blue-accent, #e68a57) transparent;
   }
 
   .app-select option {
@@ -165,7 +328,7 @@ input[type='number']::-webkit-outer-spin-button {
   .app-select option:checked { background: var(--color-cream); }
   .app-select option:focus-visible { background: var(--color-accent-soft); outline-offset: -3px; }
   @media (hover: hover) {
-    .app-select option:hover { background: rgb(253 232 218 / 60%); }
+    .app-select option:hover { background: color-mix(in srgb, var(--color-accent-soft) 60%, transparent); }
   }
   @media (pointer: coarse) {
     .app-select option { min-block-size: 2.75rem; }
@@ -186,7 +349,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 .production-card:hover,
 .production-card:focus-visible {
-  border-color: #df5207;
+  border-color: var(--blue-accent, #df5207);
   transform: translateY(-6px);
   box-shadow: 0 14px 30px -14px rgba(20, 20, 20, 0.28);
   outline: none;
@@ -203,7 +366,7 @@ input[type='number']::-webkit-outer-spin-button {
 
 .production-card:hover .production-card-visual,
 .production-card:focus-visible .production-card-visual {
-  background: #fff4e7;
+  background: var(--blue-readonly, #fff4e7);
 }
 
 .production-card-visual svg {
@@ -228,7 +391,7 @@ input[type='number']::-webkit-outer-spin-button {
 .production-card:hover .production-card-arrow,
 .production-card:focus-visible .production-card-arrow {
   color: #ffffff;
-  background: #df5207;
+  background: var(--blue-accent, #df5207);
 }
 
 .production-card:hover .production-card-arrow svg,

@@ -1,7 +1,7 @@
 import React from 'react'
 
 /** ANIMS BMS wordmark. `tone` picks the text colour for dark or light surfaces. */
-export function Logo({ tone = 'light', subtitle = true }: { tone?: 'light' | 'dark'; subtitle?: boolean }) {
+export function Logo({ tone = 'light', subtitle = true, subtitleClassName = 'sm:block' }: { tone?: 'light' | 'dark'; subtitle?: boolean | string; subtitleClassName?: string }) {
   const text = tone === 'light' ? 'text-white' : 'text-ink'
   const sub = tone === 'light' ? 'text-white/60' : 'text-ink-3'
   return (
@@ -13,7 +13,9 @@ export function Logo({ tone = 'light', subtitle = true }: { tone?: 'light' | 'da
       />
       <div className="min-w-0 leading-tight">
         <div className={`whitespace-nowrap text-[16px] font-extrabold tracking-tight ${text}`}>ANIMS BMS</div>
-        {subtitle && <div className={`hidden truncate text-[11.5px] font-medium sm:block ${sub}`}>Manufacturing Management</div>}
+        {subtitle && <div className={`hidden truncate text-[11.5px] font-medium ${subtitleClassName} ${sub}`}>
+          {typeof subtitle === 'string' ? subtitle : 'Manufacturing Management'}
+        </div>}
       </div>
     </div>
   )

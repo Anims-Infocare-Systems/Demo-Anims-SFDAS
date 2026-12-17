@@ -23,7 +23,7 @@ export function Modal({
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 short:p-3"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[color:var(--blue-backdrop,rgba(0,0,0,0.45))] p-4 short:p-3"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: reduce ? 0 : motionTokens.exit } }}

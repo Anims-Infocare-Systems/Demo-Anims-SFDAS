@@ -116,6 +116,7 @@ export function Inspection({
   const [id, activate] = useState(initial.entryNo)
   const [drafts, setDrafts] = useState<Record<string, Pieces>>({})
   const [positions, move] = useState<Record<string, number>>({})
+  const [batchFrom, setBatchFrom] = useState<Record<string, number>>({})
   const [menu, toggle] = useState(false),
     [query, search] = useState('')
   const [drawing, preview] = useState(false)
@@ -152,14 +153,21 @@ export function Inspection({
   const rows: Reading[] = pieces[piece] ?? params.map((p) => ({ value: '', method: p.method, result: '' }))
   function change(index: number, patch: Partial<Reading>, target: Card = card) {
     const targetPieces = get(target)
-    const targetRows: Reading[] =
-      targetPieces[piece] ?? plan(target).map((p) => ({ value: '', method: p.method, result: '' }))
+    const savedPieces = target.inspection?.pieces ?? {}
+    const from = target.entryNo === id ? (batchFrom[id] ?? piece) : piece
+    const lo = Math.min(from, piece)
+    const hi = Math.max(from, piece)
+    const nextPieces: Pieces = { ...targetPieces }
+    const defaultPlan = plan(target)
+    for (let pNum = lo; pNum <= hi; pNum++) {
+      if (savedPieces[pNum]) continue
+      const pRows: Reading[] =
+        nextPieces[pNum] ?? defaultPlan.map((p) => ({ value: '', method: p.method, result: '' }))
+      nextPieces[pNum] = pRows.map((row, i) => (i === index ? { ...row, ...patch } : row))
+    }
     setDrafts({
       ...drafts,
-      [target.entryNo]: {
-        ...targetPieces,
-        [piece]: targetRows.map((row, i) => (i === index ? { ...row, ...patch } : row)),
-      },
+      [target.entryNo]: nextPieces,
     })
   }
   const defectTarget = selected.find((r) => r.entryNo === defect?.entryNo)
@@ -231,7 +239,12 @@ export function Inspection({
       if (rest.length) choose(rest)
       else confirm(true)
       notify(
-        updates.map((r) => route(r) + ' \u00b7 ' + (r.status === 'partial' ? 'Partially Inspected' : 'Cleared')),
+        updates.map((r) => {
+          const insp = r.inspection!
+          const balance = Math.max(0, r.qty - insp.total)
+          const prefix = updates.length > 1 ? `${route(r)} · ` : ''
+          return `${prefix}${insp.total.toLocaleString()} pcs inspected · Cleared: ${insp.total.toLocaleString()} · Balance: ${balance.toLocaleString()} Nos`
+        }),
       )
     } catch (e) {
       notify(e instanceof Error ? e.message : 'Save failed. Try again.')
@@ -409,7 +422,13 @@ export function Inspection({
                     className="font-semibold text-accent"
                     onClick={() => {
                       const copy = { ...pieces }
-                      delete copy[piece]
+                      const savedPieces = card.inspection?.pieces ?? {}
+                      const from = batchFrom[id] ?? piece
+                      const lo = Math.min(from, piece)
+                      const hi = Math.max(from, piece)
+                      for (let pNum = lo; pNum <= hi; pNum++) {
+                        if (!savedPieces[pNum]) delete copy[pNum]
+                      }
                       setDrafts({ ...drafts, [id]: copy })
                     }}
                   >
@@ -421,7 +440,14 @@ export function Inspection({
                   className="p-1"
                   aria-label="Previous piece"
                   disabled={piece <= 1}
-                  onClick={() => move({ ...positions, [id]: piece - 1 })}
+                  onClick={() => {
+                    setBatchFrom((prev) => {
+                      const next = { ...prev }
+                      delete next[id]
+                      return next
+                    })
+                    move({ ...positions, [id]: piece - 1 })
+                  }}
                 >
                   <ChevronLeft />
                 </button>
@@ -438,8 +464,15 @@ export function Inspection({
                   }}
                   onBlur={(e) => {
                     const n = +e.target.value
-                    if (Number.isInteger(n) && n >= 1 && n <= card.qty) move({ ...positions, [id]: n })
-                    else e.target.value = String(piece)
+                    if (Number.isInteger(n) && n >= 1 && n <= card.qty) {
+                      const savedPieces = card.inspection?.pieces ?? {}
+                      let from = 1
+                      while (from < n && savedPieces[from]) from++
+                      setBatchFrom((prev) => ({ ...prev, [id]: from }))
+                      move({ ...positions, [id]: n })
+                    } else {
+                      e.target.value = String(piece)
+                    }
                   }}
                 />{' '}
                 <span className="whitespace-nowrap text-[16px]">
@@ -449,7 +482,14 @@ export function Inspection({
                   className="p-1"
                   aria-label="Next piece"
                   disabled={piece >= card.qty}
-                  onClick={() => move({ ...positions, [id]: piece + 1 })}
+                  onClick={() => {
+                    setBatchFrom((prev) => {
+                      const next = { ...prev }
+                      delete next[id]
+                      return next
+                    })
+                    move({ ...positions, [id]: piece + 1 })
+                  }}
                 >
                   <ChevronRight />
                 </button>
@@ -586,13 +626,13 @@ export function Inspection({
             <h2 className="mt-4 text-[22px] font-extrabold leading-snug tracking-tight text-ink">
               Inspection saved successfully.
             </h2>
-            <ul className="mt-2 w-full overflow-y-auto text-[14px] font-semibold tabular-nums text-ink-2">
+            <div className="mt-2 w-full overflow-y-auto text-[14px] font-semibold tabular-nums text-ink-2">
               {message.map((line, i) => (
-                <li key={i} className="py-1">
+                <p key={i} className="py-0.5">
                   {line}
-                </li>
+                </p>
               ))}
-            </ul>
+            </div>
             <Button variant="primary" className="mt-6 w-full" onClick={dismiss}>
               Done
             </Button>
@@ -709,12 +749,12 @@ export function Inspection({
             viewBox="0 0 64 58"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
-            className="size-14 drop-shadow-[0_8px_16px_rgba(221,83,9,0.26)]"
+            className="size-14 drop-shadow-[0_8px_16px_var(--warning-tint,rgba(221,83,9,0.26))]"
             aria-hidden="true"
           >
             <path
               d="M25.67 4.71C28.48 -0.15 35.52 -0.15 38.33 4.71L62.04 45.77C64.85 50.64 61.34 56.72 55.71 56.72H8.29C2.66 56.72 -0.85 50.64 1.96 45.77L25.67 4.71Z"
-              fill="#DD5309"
+              fill="var(--blue-accent,#DD5309)"
             />
             <rect x="29.5" y="18.5" width="5" height="18" rx="2.5" fill="#FFFFFF" />
             <circle cx="32" cy="43.5" r="2.75" fill="#FFFFFF" />

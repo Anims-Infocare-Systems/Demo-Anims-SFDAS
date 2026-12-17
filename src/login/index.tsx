@@ -11,21 +11,32 @@ import { Field, SelectInput, TextInput } from '../shared/components/Field'
 import { GlobalNumericKeypad } from '../shared/components/GlobalNumericKeypad'
 import { GlobalVirtualKeyboard } from '../shared/components/GlobalVirtualKeyboard'
 import { ToastViewport, showToast } from '../shared/components/Toast'
-import { EMPLOYEES, employeeById } from '../shared/data/mock'
+import { EMPLOYEES, QUALITY_EMPLOYEES, employeeById, hasProductionAccess, hasQualityAccess, type Employee } from '../shared/data/mock'
 import { useNativeViewportShift, useOverlayShift } from '../shared/lib/inputOverlay'
 
 type Props = Partial<typeof args> & {
   onLogin?: (userId: string) => void | Promise<void>
+  access?: 'Production' | 'Quality'
+  lockEmployee?: boolean
+  onCancel?: () => void
 }
 
-const DEFAULT_PIN = '0000'
+function employeeLabel(emp: Employee) {
+  const roles = [hasProductionAccess(emp) && 'Operator', hasQualityAccess(emp) && 'Quality']
+  return `${emp.id} · ${emp.name} (${roles.filter(Boolean).join(', ')})`
+}
+
+const DEMO_CODE = '0000'
 const PIN_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'back'] as const
 
 type PinStatus = 'idle' | 'success' | 'error'
 
 export default function Login(props: Props) {
-  const { state, userId: initialUser, onLogin } = { ...args, ...props }
-  const { pinLogin } = useSettings()
+  const { state, userId: initialUser, onLogin, access, onCancel } = { ...args, ...props }
+  const settings = useSettings()
+  const pinLogin = !!access || settings.pinLogin
+  const employees = access === 'Quality' ? QUALITY_EMPLOYEES
+    : access === 'Production' ? EMPLOYEES.filter(hasProductionAccess) : EMPLOYEES
   const { target: shiftTarget, shiftY } = useOverlayShift()
   useNativeViewportShift()
   const reduced = useReducedMotion()
@@ -39,26 +50,33 @@ export default function Login(props: Props) {
   const [error, setError] = useState(state === 'error' ? 'Invalid User ID or password. Try again.' : '')
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
+  const cancelPinTimer = () => {
+    if (timerRef.current !== null) clearTimeout(timerRef.current)
+    timerRef.current = null
+  }
+
   useEffect(() => {
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current)
-    }
-  }, [])
+    setPin('')
+    setPinStatus('idle')
+    return cancelPinTimer
+  }, [pinLogin])
 
   const verifyPin = (candidate: string) => {
-    if (timerRef.current) clearTimeout(timerRef.current)
+    cancelPinTimer()
     if (!userId.trim()) {
       setError('Select your Employee ID.')
       showToast('Select your Employee ID.')
       return
     }
-    const emp = employeeById(userId)
-    const expectedPin = emp?.pin ?? DEFAULT_PIN
-    if (candidate === expectedPin) {
+    const employee = employeeById(userId)
+    if (employee && employees.includes(employee) && candidate === DEMO_CODE) {
       setError('')
       setPinStatus('success')
-      timerRef.current = setTimeout(() => {
-        void run(() => onLogin?.(userId.trim()))
+      timerRef.current = setTimeout(async () => {
+        await run(() => onLogin?.(userId.trim()))
+        // A rejected sign-in leaves this screen mounted. Allow another attempt.
+        setPin('')
+        setPinStatus('idle')
       }, reduced ? 80 : 450)
     } else {
       setPinStatus('error')
@@ -73,10 +91,15 @@ export default function Login(props: Props) {
 
   const pressPinKey = (key: string) => {
     if (signingIn || pinStatus === 'success') return
+    if (access && !userId) {
+      setError(`Select your ${access} Employee ID first.`)
+      return
+    }
+    if (pin.length === 4 && pinStatus === 'idle' && key !== 'clear' && key !== 'back') return
+    cancelPinTimer()
     if (pinStatus === 'error') {
-      if (timerRef.current) clearTimeout(timerRef.current)
       setPinStatus('idle')
-      setPin('')
+      if (pin.length === 4) setPin('')
     }
     if (error) setError('')
     if (key === 'clear') {
@@ -87,8 +110,7 @@ export default function Login(props: Props) {
       setPin((prev) => prev.slice(0, -1))
       return
     }
-    const base = pinStatus === 'error' ? '' : pin
-    if (base.length >= 4) return
+    const base = pinStatus === 'error' && pin.length === 4 ? '' : pin
     const next = base + key
     setPin(next)
     if (next.length === 4) {
@@ -110,7 +132,7 @@ export default function Login(props: Props) {
         setError(msg)
         setPinStatus('error')
         showToast(msg)
-        if (timerRef.current) clearTimeout(timerRef.current)
+        cancelPinTimer()
         timerRef.current = setTimeout(() => setPinStatus('idle'), 500)
         return
       }
@@ -119,6 +141,12 @@ export default function Login(props: Props) {
     }
     if (!userId.trim() || !password) {
       const msg = !userId.trim() && !password ? 'Enter your User ID and password.' : !userId.trim() ? 'Enter your User ID.' : 'Enter your password.'
+      setError(msg)
+      showToast(msg)
+      return
+    }
+    if (!employeeById(userId) || password !== DEMO_CODE) {
+      const msg = 'Invalid User ID or password. Try again.'
       setError(msg)
       showToast(msg)
       return
@@ -136,20 +164,26 @@ export default function Login(props: Props) {
         <Logo tone="dark" />
 
         <form onSubmit={submit} className="w-full rounded-2xl bg-surface p-7 short:p-5 sign-in-shadow">
-          <h1 className="text-[22px] font-bold tracking-tight text-ink short:text-[20px]">Sign in</h1>
+          <h1 className="text-[22px] font-bold tracking-tight text-ink short:text-[20px]">{access ? `${access} sign in` : 'Sign in'}</h1>
           <p className="mt-1 text-[14px] font-medium text-ink-3">
-            {pinLogin
+            {props.lockEmployee
+              ? 'Enter your 4-digit PIN to resume production.'
+              : access
+              ? `Select your ${access} Employee ID and enter your 4-digit PIN.`
+              : pinLogin
               ? 'Select your Employee ID and enter your 4-digit PIN.'
               : 'Select your Employee ID and enter your password.'}
           </p>
 
           <div className="mt-5 flex flex-col gap-4 short:mt-3 short:gap-2.5">
-            {EMPLOYEES.length > 1 ? (
+            {access || employees.length > 1 ? (
               <Field label="Employee ID">
                 <SelectInput
                   aria-label="Employee ID"
                   value={userId}
+                  disabled={signingIn || props.lockEmployee}
                   onChange={(e) => {
+                    cancelPinTimer()
                     setUserId(e.target.value)
                     setPin('')
                     setPinStatus('idle')
@@ -157,9 +191,10 @@ export default function Login(props: Props) {
                   }}
                   invalid={!!error && !userId}
                 >
-                  {EMPLOYEES.map((emp) => (
+                  {access && <option value="" disabled>Select {access} Employee ID</option>}
+                  {employees.map((emp) => (
                     <option key={emp.id} value={emp.id}>
-                      {`${emp.id} · ${emp.name}`}
+                      {employeeLabel(emp)}
                     </option>
                   ))}
                 </SelectInput>
@@ -204,7 +239,7 @@ export default function Login(props: Props) {
                         ? { scale: [1, 1.03, 1] }
                         : { x: 0, scale: 1 }
                   }
-                  transition={pinStatus === 'error' ? { duration: 0.42, ease: 'easeInOut' } : motionTokens.spring}
+                  transition={pinStatus === 'error' ? { duration: 0.42, ease: 'easeInOut' } : { duration: 0.2, ease: motionTokens.ease }}
                   onKeyDown={(e) => {
                     if (/^\d$/.test(e.key)) {
                       e.preventDefault()
@@ -292,7 +327,7 @@ export default function Login(props: Props) {
                       transition={motionTokens.spring}
                       onClick={() => pressPinKey(k)}
                       aria-label={k === 'back' ? 'Backspace' : k === 'clear' ? 'Clear' : k}
-                      className="flex h-11 items-center justify-center rounded-xl border border-line bg-surface text-[19px] font-extrabold tabular-nums text-ink shadow-[0_1px_2px_rgba(22,22,22,0.04)] transition-colors duration-100 hover:border-line-strong hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:border-accent active:bg-accent active:text-white disabled:opacity-45 short:h-9 short:text-[17px]"
+                      className="flex h-11 items-center justify-center rounded-xl pin-key border-line bg-surface text-[19px] font-extrabold tabular-nums text-ink shadow-[0_1px_2px_rgba(22,22,22,0.04)] transition-colors duration-100 hover:border-line-strong hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent active:border-accent active:bg-accent active:text-white disabled:opacity-45 short:h-9 short:text-[17px]"
                     >
                       {k === 'back' ? (
                         <Delete className="size-5" aria-hidden="true" />
@@ -311,11 +346,14 @@ export default function Login(props: Props) {
                   <TextInput
                     type={show ? 'text' : 'password'}
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value)
+                      setError('')
+                    }}
                     placeholder="Enter password"
                     autoComplete="current-password"
                     className="pr-14"
-                    invalid={!!error && !password}
+                    invalid={!!error && !!userId}
                   />
                   <button
                     type="button"
@@ -337,9 +375,13 @@ export default function Login(props: Props) {
             </p>
           )}
 
-          <Button type="submit" variant="primary" size="lg" loading={signingIn} icon={<LogIn className="size-5" />} className="mt-5 w-full short:mt-3">
-            {signingIn ? 'Signing in…' : 'Login'}
-          </Button>
+          {onCancel ? (
+            <Button type="button" onClick={() => { cancelPinTimer(); onCancel() }} className="mt-5 w-full short:mt-3">Cancel</Button>
+          ) : (
+            <Button type="submit" variant="primary" size="lg" loading={signingIn} icon={<LogIn className="size-5" />} className="mt-5 w-full short:mt-3">
+              {signingIn ? 'Signing in…' : 'Login'}
+            </Button>
+          )}
         </form>
       </div>
       <ToastViewport />

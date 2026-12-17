@@ -201,7 +201,7 @@ export function DateInput({
           invalid
             ? 'border-rej'
             : open
-              ? 'border-[#e38652] shadow-[0_0_0_2px_rgba(221,83,9,0.14)]'
+              ? 'border-[var(--blue-accent,#e38652)] shadow-[0_0_0_2px_var(--focus-tint,rgba(221,83,9,0.14))]'
               : 'border-line-strong',
         )}
       >
@@ -332,7 +332,7 @@ export function DateInput({
                 {/* Weekday header */}
                 <div className="mb-1.5 grid grid-cols-7 text-center">
                   {WEEKDAYS.map((day) => (
-                    <div key={day} className="py-1 text-[13px] font-medium text-[#8e8e93]">
+                    <div key={day} className="py-1 text-[13px] font-medium text-[color:var(--blue-ink-3,#8e8e93)]">
                       {day}
                     </div>
                   ))}
@@ -357,9 +357,9 @@ export function DateInput({
                           'mx-auto flex size-9 items-center justify-center rounded-[10px] text-[14.5px] tabular-nums transition-[background-color,color,border-color,box-shadow,transform] duration-120',
                           pastOnly && 'rounded-full focus-visible:outline-accent enabled:hover:ring-1 enabled:hover:ring-accent disabled:opacity-30',
                           pastOnly && isSelected ? 'bg-accent font-semibold text-white' : isSelected
-                            ? 'border-[1.5px] border-[#9fd3fb] bg-surface font-semibold text-[#1d9bf0] shadow-[0_0_0_1px_rgba(29,155,240,0.08),0_2px_6px_rgba(29,155,240,0.12)]'
+                            ? 'border-[1.5px] border-[var(--blue-line-strong,#9fd3fb)] bg-surface font-semibold text-[color:var(--blue-accent-hover,#1d9bf0)] shadow-[0_0_0_1px_rgba(29,155,240,0.08),0_2px_6px_rgba(29,155,240,0.12)]'
                             : !inMonth
-                              ? 'font-medium text-[#9ca3af] hover:bg-surface-2/80 hover:text-ink-2 active:scale-95'
+                              ? 'font-medium text-[color:var(--blue-ink-3,#9ca3af)] hover:bg-surface-2/80 hover:text-ink-2 active:scale-95'
                               : today
                                 ? 'bg-surface-2/80 font-semibold text-ink hover:bg-surface-2 active:scale-95'
                                 : 'font-medium text-ink hover:bg-surface-2 active:scale-95',

@@ -1,3 +1,4 @@
+import '../shared/lib/settings'
 import React, { useState } from 'react'
 import { format, subDays } from 'date-fns'
 import { ArrowRight, CalendarDays, Clock } from 'lucide-react'

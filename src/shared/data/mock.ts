@@ -37,7 +37,6 @@ export type Employee = {
   name: string
   designation: string
   permissions?: AppPermission[]
-  pin?: string
 }
 
 export const EMPLOYEE: Employee = {
@@ -45,7 +44,6 @@ export const EMPLOYEE: Employee = {
   name: 'Ashok Kumar',
   designation: 'Senior Machine Operator',
   permissions: ['production'],
-  pin: '0000',
 }
 
 export const EMPLOYEES: Employee[] = [
@@ -55,21 +53,18 @@ export const EMPLOYEES: Employee[] = [
     name: 'Arjun',
     designation: 'QC Inspector',
     permissions: ['quality'],
-    pin: '1111',
   },
   {
     id: 'EMP-2035',
     name: 'Prasidh Krishna',
     designation: 'Senior Quality Engineer',
     permissions: ['quality'],
-    pin: '1111',
   },
   {
     id: 'EMP-1090',
     name: 'Rahul',
     designation: 'Production & QC Lead',
     permissions: ['production', 'quality'],
-    pin: '1111',
   },
 ]
 

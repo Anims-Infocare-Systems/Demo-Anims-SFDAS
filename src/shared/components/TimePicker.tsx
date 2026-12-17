@@ -178,7 +178,7 @@ export function TimeInput({
           invalid
             ? 'border-rej'
             : open
-              ? 'border-[#e38652] shadow-[0_0_0_2px_rgba(221,83,9,0.14)]'
+              ? 'border-[var(--blue-accent,#e38652)] shadow-[0_0_0_2px_var(--focus-tint,rgba(221,83,9,0.14))]'
               : 'border-line-strong',
         )}
       >

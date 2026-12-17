@@ -649,7 +649,7 @@ function QtyField({ label, value, onChange }: { label: string; value: string; on
       <span className="truncate text-[13.5px] font-bold text-ink">{label}</span>
       <div
         className={`flex h-12 w-full min-w-0 items-center overflow-hidden rounded-lg border transition-[border-color,background-color,box-shadow] duration-150 focus-within:border-accent focus-within:bg-surface focus-within:ring-3 focus-within:ring-accent/15 short:h-11 ${
-          active ? 'border-accent bg-surface' : 'border-transparent bg-[#f7ebe3]'
+          active ? 'border-accent bg-surface' : 'border-transparent bg-[var(--blue-readonly,#f7ebe3)]'
         }`}
       >
         <button
@@ -666,7 +666,7 @@ function QtyField({ label, value, onChange }: { label: string; value: string; on
           }}
           aria-label={`Decrease ${label}`}
           className={`flex h-full w-11 shrink-0 select-none items-center justify-center border-r transition-colors hover:bg-accent-soft/60 active:scale-95 ${
-            active ? 'border-line text-accent' : 'border-[#ead6c8] text-ink-3/60'
+            active ? 'border-line text-accent' : 'border-[var(--blue-line-strong,#ead6c8)] text-ink-3/60'
           }`}
         >
           <Minus className="size-4.5" strokeWidth={2.25} aria-hidden="true" />
@@ -695,7 +695,7 @@ function QtyField({ label, value, onChange }: { label: string; value: string; on
           }}
           aria-label={`Increase ${label}`}
           className={`flex h-full w-11 shrink-0 select-none items-center justify-center border-l transition-colors hover:bg-accent-soft/60 active:scale-95 ${
-            active ? 'border-line text-accent' : 'border-[#ead6c8] text-ink-3/60'
+            active ? 'border-line text-accent' : 'border-[var(--blue-line-strong,#ead6c8)] text-ink-3/60'
           }`}
         >
           <Plus className="size-4.5" strokeWidth={2.25} aria-hidden="true" />

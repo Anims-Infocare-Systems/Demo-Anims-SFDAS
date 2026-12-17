@@ -1,9 +1,10 @@
 import React from 'react'
-import { Calculator, KeyRound, Keyboard, X } from 'lucide-react'
+import { Calculator, KeyRound, Keyboard, Palette, X } from 'lucide-react'
 
 import { Modal } from './Modal'
 import {
   closeSettingsModal,
+  setTheme,
   setNumericKeypadEnabled,
   setPinLoginEnabled,
   setVirtualKeyboardEnabled,
@@ -12,7 +13,7 @@ import {
 
 /** Application settings modal accessed from the top-right navigation menu. */
 export function SettingsModal() {
-  const { modalOpen, virtualKeyboard, numericKeypad, pinLogin } = useSettings()
+  const { modalOpen, virtualKeyboard, numericKeypad, pinLogin, theme } = useSettings()
 
   return (
     <Modal open={modalOpen} onDismiss={closeSettingsModal} className="max-w-[460px]">
@@ -28,7 +29,7 @@ export function SettingsModal() {
         </button>
       </div>
 
-      <div className="flex flex-col gap-3 p-6">
+      <div className="flex flex-col gap-3 overflow-y-auto p-6">
         <SettingToggle
           icon={<Keyboard className="size-7" aria-hidden="true" />}
           title="Virtual Keyboard"
@@ -54,6 +55,15 @@ export function SettingsModal() {
           checked={pinLogin}
           ariaLabel="Enable PIN Login"
           onToggle={() => setPinLoginEnabled(!pinLogin)}
+        />
+
+        <SettingToggle
+          icon={<Palette className="size-7" aria-hidden="true" />}
+          title="Blue Theme"
+          description="Use navy headers, royal blue actions and light surfaces."
+          checked={theme === 'blue'}
+          ariaLabel="Enable Blue Theme"
+          onToggle={() => setTheme(theme === 'blue' ? 'default' : 'blue')}
         />
       </div>
     </Modal>

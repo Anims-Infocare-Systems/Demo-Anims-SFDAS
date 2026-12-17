@@ -178,7 +178,7 @@ export function SelectInput({
           invalid
             ? 'border-rej'
             : open
-              ? 'border-[#e38652] shadow-[0_0_0_2px_rgba(221,83,9,0.14)]'
+              ? 'border-[var(--blue-accent,#e38652)] shadow-[0_0_0_2px_var(--focus-tint,rgba(221,83,9,0.14))]'
               : 'border-line-strong',
         )}
       >
@@ -221,7 +221,7 @@ export function SelectInput({
               >
                 <div
                   style={{ maxHeight: pos.maxHeight }}
-                  className="overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:my-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#e68a57]"
+                  className="overflow-y-auto [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:my-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[var(--blue-accent,#e68a57)]"
                 >
                   {options.map((opt) => {
                     const isSelected = opt.value === currentValue

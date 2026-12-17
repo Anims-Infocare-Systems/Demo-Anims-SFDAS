@@ -1,21 +1,62 @@
 import { screenVariants } from '../shared/lib/motion'
 import React, { useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion, useIsPresent, useReducedMotion, type Variants } from 'framer-motion'
 
 import Login from '../login'
+import ProductionSummary from '../production-summary'
 import ProductionLauncher from '../production-launcher'
 import ProductionSetup, { type ClearedEntry, type EntryValues } from '../production-setup'
 import QualityInspectionList from '../quality-inspections'
 
-import type { NavId } from '../shared/components/HeaderNavigation'
+import { QualityVisit, type NavId } from '../shared/components/HeaderNavigation'
 import { showToast } from '../shared/components/Toast'
 import { DEMO_SETUP, EMPLOYEE, SEED_RECORDS, SHIFTS, employeeById, hasProductionAccess, hasQualityAccess, type Employee, type ModuleId, type ProductionRecord, type SetupValues } from '../shared/data/mock'
 import { formatTime12, todayISO } from '../shared/lib/time'
 
 const LOGIN = 'login'
+const OPERATOR_LOGIN = 'operator-login'
 const HOME = 'production-launcher'
 const SETUP = 'production-setup'
+const SUMMARY = 'production-entry'
 const QUALITY = 'quality-inspections'
+
+const moduleMotion: Variants = {
+  enter: ({ dir, reduce }) => ({ opacity: reduce ? 1 : 0, x: reduce ? 0 : dir * 16 }),
+  center: ({ reduce }) => ({
+    opacity: 1, x: 0, visibility: 'visible',
+    transition: { duration: reduce ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] },
+  }),
+  exit: ({ dir, reduce }) => ({
+    opacity: 0, x: reduce ? 0 : -dir * 10,
+    transition: { duration: reduce ? 0 : 0.16, ease: 'easeOut' },
+    transitionEnd: { visibility: 'hidden' },
+  }),
+}
+
+function ModulePage({ children, dir, reduce, paused = false, standard = false }: {
+  children: React.ReactNode
+  dir: number
+  reduce: boolean
+  paused?: boolean
+  standard?: boolean
+}) {
+  const present = useIsPresent()
+  return (
+    <motion.div
+      ref={node => { if (node) node.inert = paused || !present }}
+      aria-hidden={paused || !present}
+      className="absolute inset-0"
+      style={{ visibility: paused ? undefined : 'visible' }}
+      custom={{ dir, reduce }}
+      variants={standard ? screenVariants : moduleMotion}
+      initial="enter"
+      animate={paused ? 'exit' : 'center'}
+      exit="exit"
+    >
+      {children}
+    </motion.div>
+  )
+}
 
 const STEP_ORDER: Record<string, number> = {
   [LOGIN]: 0,
@@ -59,8 +100,9 @@ export default function AnimsBms(props: Props) {
   const [records, setRecords] = useState<ProductionRecord[]>(SEED_RECORDS)
   const [activeNo, setActiveNo] = useState<string | undefined>(undefined)
   const [modal, setModal] = useState<Modal>('none')
-  const [entryKey, setEntryKey] = useState(0)
   const [currentEmployee, setCurrentEmployee] = useState<Employee>(EMPLOYEE)
+  const [visit, setVisit] = useState<'pin' | Employee | null>(null)
+  const [confirmOperator, setConfirmOperator] = useState(false)
   const [activeSessions, setActiveSessions] = useState<Record<string, { setup: SetupValues; module: ModuleId; recorded: ClearedEntry[] }>>({})
 
   const active = records.find((r) => r.entryNo === activeNo)
@@ -77,6 +119,8 @@ export default function AnimsBms(props: Props) {
 
   const navigate = (id: NavId) => {
     if (id === 'logout') {
+      setConfirmOperator(false)
+      setVisit(null)
       setSetup(null)
       setSelectedMachine(undefined)
       setHasModule(false)
@@ -84,12 +128,14 @@ export default function AnimsBms(props: Props) {
       return go(LOGIN, -1)
     }
     if (id === 'quality') {
-      if (!hasQualityAccess(currentEmployee)) {
-        showToast('Quality access required. Sign in with a Quality Employee ID.')
-        return go(LOGIN, -1)
-      }
-      return go(QUALITY)
+      setVisit('pin')
+      return
     }
+    if (visit) {
+      setConfirmOperator(true)
+      return
+    }
+    if (step === QUALITY) return go(OPERATOR_LOGIN, -1)
     if (!hasProductionAccess(currentEmployee)) {
       showToast('Production access required. Sign in with a Production Employee ID.')
       return go(LOGIN, -1)
@@ -101,10 +147,6 @@ export default function AnimsBms(props: Props) {
     go(hasModule ? SETUP : HOME)
   }
 
-  const saveInspection = (items:ProductionRecord[]) => {
-    setRecords(records=>records.map(r=>items.find(i=>i.entryNo===r.entryNo)??r))
-  }
-
   const saveProduction = (v: EntryValues) => {
     const next = Math.max(...records.map((r) => Number(r.entryNo.slice(-4)))) + 1
     const d = effectiveSetup.date
@@ -113,20 +155,59 @@ export default function AnimsBms(props: Props) {
       module,
       ...effectiveSetup,
       ...v,
-      employee: EMPLOYEE,
+      employee: currentEmployee,
       status: 'pending',
     }
     setRecords((rs) => [rec, ...rs])
-    setActiveNo(rec.entryNo)
-    setModal('saved')
   }
 
-  const finishEntry = () => {
-    setEntryKey((k) => k + 1)
-    go(HOME, -1)
+  const signInInspector = (id: string) => {
+    const inspector = employeeById(id)
+    if (!inspector || !hasQualityAccess(inspector)) throw new Error('Select a Quality employee.')
+    if (visit === 'pin') setVisit(inspector)
+    else setCurrentEmployee(inspector)
+  }
+
+  const renderQuality = (inspector: Employee) => {
+    const qState = modal === 'inspection' || modal === 'inspected' || modal === 'view' ? modal : 'default'
+    return (
+      <QualityInspectionList
+        state={qState}
+        records={records}
+        employee={inspector}
+        initialModule={visit ? module : undefined}
+        activeEntryNo={activeNo ?? ''}
+        onNavigate={navigate}
+        onClearInspection={(no) => {
+          const r = records.find((x) => x.entryNo === no)
+          if (!r || r.status === 'cleared') return
+          setActiveNo(no)
+          setModal('inspection')
+        }}
+        onViewInspection={(no) => {
+          setActiveNo(no)
+          setModal('view')
+        }}
+        onCloseModal={() => setModal('none')}
+        onSaveInspection={(items) => {
+          setRecords(previous => previous.map(record => {
+            const update = items.find(item => item.entryNo === record.entryNo)
+            if (!update?.inspection) return record
+            return { ...update, inspection: {
+              ...update.inspection,
+              inspectedBy: inspector.name + ' \u00b7 ' + inspector.designation,
+            } }
+          }))
+        }}
+      />
+    )
   }
 
   const renderScreen = () => {
+    if (step === SUMMARY) {
+      return <ProductionSummary onNavigate={navigate} onComplete={saveProduction} onBack={() => go(HOME, -1)} />
+    }
+
     if (step === HOME) {
       const runningTimes = Object.fromEntries(
         Object.entries(activeSessions).map(([id, s]) => [
@@ -159,7 +240,7 @@ export default function AnimsBms(props: Props) {
     }
 
     if (step === SETUP) {
-      const currentMachine = setup?.machine ?? selectedMachine ?? ''
+      const currentMachine = setup?.machine ?? selectedMachine ?? DEMO_SETUP.machine
       return (
         <ProductionSetup
           key={`${module}-${currentMachine}`}
@@ -221,29 +302,27 @@ export default function AnimsBms(props: Props) {
       )
     }
 
-    if (step === QUALITY) {
-      const qState = modal === 'inspection' || modal === 'inspected' || modal === 'view' ? modal : 'default'
+    if (step === OPERATOR_LOGIN) {
       return (
-        <QualityInspectionList
-          state={qState}
-          records={records}
-          employee={currentEmployee}
-          activeEntryNo={activeNo ?? ''}
-          onNavigate={navigate}
-          onClearInspection={(no) => {
-            const r = records.find((x) => x.entryNo === no)
-            if (!r || r.status === 'cleared') return
-            setActiveNo(no)
-            setModal('inspection')
+        <Login
+          access="Production"
+          userId={hasProductionAccess(currentEmployee) ? currentEmployee.id : ''}
+          onCancel={() => go(QUALITY, 1)}
+          onLogin={id => {
+            const operator = employeeById(id)
+            if (!operator || !hasProductionAccess(operator)) throw new Error('Select a Production employee.')
+            setCurrentEmployee(operator)
+            setSessionDate(todayISO())
+            setActiveNo(undefined)
+            go(HOME, -1)
           }}
-          onViewInspection={(no) => {
-            setActiveNo(no)
-            setModal('view')
-          }}
-          onCloseModal={() => setModal('none')}
-          onSaveInspection={saveInspection}
         />
       )
+    }
+
+    if (step === QUALITY) {
+      if (hasQualityAccess(currentEmployee)) return renderQuality(currentEmployee)
+      return <Login access="Quality" userId="" onLogin={signInInspector} />
     }
 
     return (
@@ -258,21 +337,61 @@ export default function AnimsBms(props: Props) {
     )
   }
 
+  const renderVisit = () => {
+    if (confirmOperator) {
+      return (
+        <Login
+          access="Production"
+          userId={currentEmployee.id}
+          lockEmployee
+          onCancel={() => setConfirmOperator(false)}
+          onLogin={id => {
+            if (id !== currentEmployee.id || !hasProductionAccess(currentEmployee)) {
+              throw new Error('Sign in with the original Production employee ID.')
+            }
+            setModal('none')
+            setActiveNo(undefined)
+            setConfirmOperator(false)
+            setVisit(null)
+          }}
+        />
+      )
+    }
+    if (visit === 'pin') {
+      return (
+        <Login
+          access="Quality"
+          userId={hasQualityAccess(currentEmployee) ? currentEmployee.id : ''}
+          onCancel={() => setVisit(null)}
+          onLogin={signInInspector}
+        />
+      )
+    }
+    return visit && renderQuality(visit)
+  }
+
+  const direction = visit && !confirmOperator ? 1 : -1
   return (
     <div className="relative h-screen w-full overflow-hidden industrial-background">
-      <AnimatePresence mode="sync" initial={false} custom={{ dir, reduce }}>
-        <motion.div
-          key={step}
-          custom={{ dir, reduce }}
-          variants={screenVariants}
-          initial="enter"
-          animate="center"
-          exit="exit"
-          className="absolute inset-0"
-        >
-          {renderScreen()}
-        </motion.div>
-      </AnimatePresence>
+      <QualityVisit.Provider value={visit !== null}>
+        <AnimatePresence initial={false} custom={{ dir, reduce }}>
+          <ModulePage key={step} dir={visit ? direction : dir} reduce={reduce} paused={visit !== null}
+            standard={step !== OPERATOR_LOGIN && step !== QUALITY && !visit}>
+            {renderScreen()}
+          </ModulePage>
+        </AnimatePresence>
+        <AnimatePresence initial={false} custom={{ dir: direction, reduce }}>
+          {visit && (
+            <ModulePage
+              key={confirmOperator ? 'return-pin' : visit === 'pin' ? 'quality-pin' : 'inspection'}
+              dir={direction}
+              reduce={reduce}
+            >
+              {renderVisit()}
+            </ModulePage>
+          )}
+        </AnimatePresence>
+      </QualityVisit.Provider>
     </div>
   )
 }
