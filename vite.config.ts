@@ -51,10 +51,14 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,woff,woff2}'],
-        globIgnores: ['**/ipad-frame.png', '**/success-badge.png'],
+        globIgnores: ['**/ipad-frame.png', '**/success-badge.png', '**/_headers'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
+      },
+      devOptions: {
+        enabled: true,
+        suppressWarnings: true,
       },
     }),
     {
