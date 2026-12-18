@@ -22,7 +22,7 @@ export default function SessionConfirmation(props: Props) {
   const clock = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })
 
   return (
-    <main className="industrial-background flex min-h-screen items-center justify-center p-4 text-ink">
+    <main className="industrial-background flex min-h-dvh items-center justify-center p-4 text-ink">
       <section aria-labelledby="session-title" className="w-full max-w-[536px] rounded-2xl bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06),0_8px_24px_rgba(0,0,0,0.06)]">
         <header className="border-b border-line px-5 py-5 text-center">
           <h1 id="session-title" className="text-[23px] font-bold tracking-tight">Welcome, {employee.name.split(' ')[0]}</h1>

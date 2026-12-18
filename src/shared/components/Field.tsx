@@ -241,7 +241,7 @@ export function SelectInput({
                           opt.disabled && 'cursor-not-allowed opacity-50',
                         )}
                       >
-                        <span className="truncate">
+                        <span className="min-w-0 [overflow-wrap:anywhere]">
                           {opt.label}
                           {opt.accentText && (
                             <span className="font-bold tabular-nums text-accent-hover"> - {opt.accentText}</span>

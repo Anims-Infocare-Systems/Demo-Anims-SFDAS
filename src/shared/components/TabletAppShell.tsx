@@ -3,8 +3,7 @@ import React from 'react'
 import { Header } from './Header'
 import { QualityVisit, type NavId } from './HeaderNavigation'
 import type { Employee } from '../data/mock'
-import { GlobalNumericKeypad } from './GlobalNumericKeypad'
-import { GlobalVirtualKeyboard } from './GlobalVirtualKeyboard'
+import { FieldKeyboard } from './FieldKeyboard'
 import { ToastViewport } from './Toast'
 import { useNativeViewportShift, useOverlayShift } from '../lib/inputOverlay'
 
@@ -27,7 +26,7 @@ export function TabletAppShell({
   useNativeViewportShift()
 
   return (
-    <div className="flex h-screen w-full flex-col overflow-hidden industrial-background">
+    <div className="flex h-dvh w-full flex-col overflow-hidden industrial-background">
       <Header menu={menu} active={active} employee={employee} onNavigate={onNavigate} />
       <main className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <div
@@ -39,8 +38,7 @@ export function TabletAppShell({
       </main>
       {!paused && <>
         <ToastViewport />
-        <GlobalVirtualKeyboard />
-        <GlobalNumericKeypad />
+        <FieldKeyboard />
       </>}
     </div>
   )

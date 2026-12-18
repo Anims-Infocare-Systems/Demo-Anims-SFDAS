@@ -174,7 +174,7 @@
 @custom-variant short (@media (max-height: 700px));
 
 /*
-  ANIMS BMS design tokens — palette taken from the supplied light-mode reference:
+  ANIMS SFDAS design tokens — palette taken from the supplied light-mode reference:
   warm grey workspace, white surfaces, near-black chrome, one orange accent.
   Functional status colours (ok / rej / amber) are the only additions.
 */
@@ -433,4 +433,18 @@ input[type='number']::-webkit-outer-spin-button {
 @keyframes machine-chips {
   from { transform: translate(0, 0); opacity: 1; }
   to { transform: translate(8px, -6px); opacity: 0; }
+}
+
+/* Leave room for the sign-in alert and the module-switch cancel action. */
+@media (orientation: landscape) and (max-height: 770px) {
+  .sign-in-shadow { padding-block: clamp(12px, 5dvh - 18px, 20px); }
+  .sign-in-shadow > div { margin-top: 10px; gap: 8px; }
+  .sign-in-shadow > :is(button, [role="alert"]) { margin-top: 8px; }
+  .sign-in-shadow .grid { row-gap: 5px; }
+}
+@media (orientation: landscape) and (max-width: 1060px) {
+  .opening-machine-pane button { padding-inline: 5px; }
+}
+@media (max-height: 599px) {
+  :is(input, textarea):focus { scroll-margin-block: 16px; }
 }

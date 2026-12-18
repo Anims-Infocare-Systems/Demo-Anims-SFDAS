@@ -105,7 +105,7 @@ export default function IpadShell() {
               onLoad={() => setLoadedKey(reloadKey)}
               key={reloadKey}
               src="/pages/anims-bms/"
-              title="ANIMS BMS Production Inspection"
+              title="ANIMS SFDAS Production Inspection"
               className="block border-0 bg-canvas"
               style={{
                 width: APP_W,

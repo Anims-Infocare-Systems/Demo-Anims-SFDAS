@@ -7,8 +7,7 @@ import type { NavId } from '../shared/components/HeaderNavigation'
 import { TextInput } from '../shared/components/Field'
 import { Inspection } from './Inspection'
 import { InspectionSuccessModal } from '../shared/components/InspectionSuccessModal'
-import { GlobalNumericKeypad } from '../shared/components/GlobalNumericKeypad'
-import { GlobalVirtualKeyboard } from '../shared/components/GlobalVirtualKeyboard'
+import { FieldKeyboard } from '../shared/components/FieldKeyboard'
 import { ToastViewport } from '../shared/components/Toast'
 import { SEED_RECORDS, type Employee, type ModuleId, type ProductionRecord } from '../shared/data/mock'
 import { motionTokens } from '../shared/lib/motion'
@@ -29,7 +28,7 @@ type Props = Partial<typeof args> & {
 
 const QUALITY_MODULES: { id: ModuleId; label: string }[] = [
   { id: 'cnc', label: 'CNC Production' },
-  { id: 'conventional', label: 'Conveyor Production' },
+  { id: 'conventional', label: 'Conventional Production' },
   { id: 'rod-cutting', label: 'Conventional Rod Cutting' },
 ]
 
@@ -74,14 +73,14 @@ export default function QualityInspectionList(props: Props) {
     else setLocalActive(r.entryNo)
   }
 
-  if(active && (p.state==='inspection'||(!p.onClearInspection&&localActive)))return <div className="opening-screen industrial-background h-screen">
+  if(active && (p.state==='inspection'||(!p.onClearInspection&&localActive)))return <div className="opening-screen industrial-background h-dvh">
     <Header menu="" active="quality" employee={p.employee} onNavigate={p.onNavigate ? (id) => (leaveRef.current ? leaveRef.current(() => p.onNavigate?.(id)) : p.onNavigate?.(id)) : undefined}/>
     <Inspection initial={active} records={records} leaveRef={leaveRef} close={p.onCloseModal??(()=>setLocalActive(undefined))}
       save={p.onSaveInspection??(items=>setLocal(rs=>rs.map(r=>items.find(i=>i.entryNo===r.entryNo)??r)))}/>
-    <GlobalNumericKeypad/><GlobalVirtualKeyboard/>
+    <FieldKeyboard/>
   </div>
   return (
-    <div className="opening-screen industrial-background h-screen">
+    <div className="opening-screen industrial-background h-dvh">
       <Header menu="" active="quality" employee={p.employee} onNavigate={p.onNavigate} />
 
       <main className="opening-content !w-[min(1180px,calc(100%-72px))] !pt-[clamp(14px,2.8vh,28px)] !pb-[clamp(14px,2.8vh,28px)]">
@@ -128,7 +127,7 @@ export default function QualityInspectionList(props: Props) {
                   setQuery(e.target.value)
                   setPage(1)
                 }}
-                placeholder="Search machine, part, process, user…"
+                placeholder="Search machine, part, process, userâ€¦"
                 aria-label="Search pending records"
                 className="h-10 pl-9 pr-9 text-[14.5px] short:h-9"
               />
@@ -148,12 +147,12 @@ export default function QualityInspectionList(props: Props) {
             </div>
 
             <span className="text-[13.5px] font-semibold text-ink-3 tabular-nums">
-              {QUALITY_MODULES.find((m) => m.id === module)?.label} · {rows.length} pending record{rows.length === 1 ? '' : 's'}
+              {QUALITY_MODULES.find((m) => m.id === module)?.label} Â· {rows.length} pending record{rows.length === 1 ? '' : 's'}
             </span>
           </div>
 
           <div className="min-h-0 flex-1 overflow-hidden rounded-xl border border-line bg-surface">
-            <table className="flex max-h-full w-full flex-col text-left [--record-columns:74px_114px_116px_162px_minmax(0,1fr)_minmax(0,1fr)_144px] [&_tr]:grid [&_tr]:grid-cols-[var(--record-columns)] [&_tr]:items-center">
+            <table className="qc-records flex max-h-full w-full flex-col text-left [--record-columns:74px_114px_116px_162px_minmax(0,1fr)_minmax(0,1fr)_144px] [&_tr]:grid [&_tr]:grid-cols-[var(--record-columns)] [&_tr]:items-center">
               <thead className="shrink-0 overflow-hidden border-b border-line bg-accent-soft [scrollbar-gutter:stable] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5">
                 <tr className="h-10 text-[14px] font-extrabold text-ink-2 [&_th]:px-3 [&_th]:font-extrabold">
                   <th>Shift</th>
@@ -191,18 +190,18 @@ export default function QualityInspectionList(props: Props) {
                   >
                     <td className="whitespace-nowrap px-3 py-2 font-bold text-ink short:py-1.5">Shift {r.shift}</td>
                     <td className="whitespace-nowrap px-3 py-2 font-medium tabular-nums text-ink-2 short:py-1.5">{formatISODate(r.date)}</td>
-                    <td className="whitespace-nowrap px-3 py-2 font-bold tabular-nums text-ink short:py-1.5">{r.machine}</td>
+                    <td className="[overflow-wrap:anywhere] px-3 py-2 font-bold tabular-nums text-ink short:py-1.5">{r.machine}</td>
                     <td className="px-3 py-2 font-semibold tabular-nums text-accent-hover short:py-1.5" title={r.componentNo}>
-                      <span className="line-clamp-2 break-words leading-snug">{r.componentNo}</span>
+                      <span className="block [overflow-wrap:anywhere] leading-snug">{r.componentNo}</span>
                     </td>
                     <td className="px-3 py-2 font-semibold text-ink short:py-1.5" title={r.componentName}>
-                      <span className="line-clamp-2 break-words leading-snug">{r.componentName}</span>
+                      <span className="block [overflow-wrap:anywhere] leading-snug">{r.componentName}</span>
                     </td>
                     <td className="px-3 py-2 font-medium text-ink-2 short:py-1.5" title={r.operation}>
-                      <span className="line-clamp-2 break-words leading-snug">{r.operation}</span>
+                      <span className="block [overflow-wrap:anywhere] leading-snug">{r.operation}</span>
                     </td>
                     <td className="px-3 py-2 font-medium text-ink-2 short:py-1.5" title={r.employee.name}>
-                      <span className="line-clamp-2 break-words leading-snug">{r.employee.name}</span>
+                      <span className="block [overflow-wrap:anywhere] leading-snug">{r.employee.name}</span>
                       {r.status==='partial' && <small className="block text-accent">Partially Inspected</small>}
                     </td>
                   </motion.tr>
@@ -226,7 +225,7 @@ export default function QualityInspectionList(props: Props) {
           <div className="flex h-11 shrink-0 items-center justify-between border-t border-line pt-2">
             <span className="text-[13px] font-semibold text-ink-3 tabular-nums">
               {rows.length
-                ? `Showing ${(current - 1) * PAGE_SIZE + 1}–${Math.min(current * PAGE_SIZE, rows.length)} of ${rows.length}`
+                ? `Showing ${(current - 1) * PAGE_SIZE + 1}â€“${Math.min(current * PAGE_SIZE, rows.length)} of ${rows.length}`
                 : '0 entries'}
             </span>
             <div className="flex items-center gap-1.5">
@@ -255,8 +254,7 @@ export default function QualityInspectionList(props: Props) {
 
       <InspectionSuccessModal open={p.state === 'inspected'} record={active} onDone={p.onCloseModal} />
       <ToastViewport />
-      <GlobalVirtualKeyboard />
-      <GlobalNumericKeypad />
+      <FieldKeyboard />
     </div>
   )
 }

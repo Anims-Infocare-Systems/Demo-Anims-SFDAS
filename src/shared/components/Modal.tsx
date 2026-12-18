@@ -40,7 +40,7 @@ export function Modal({
               aria-modal="true"
               {...reveal}
               className={twMerge(
-                'flex max-h-full w-full flex-col overflow-hidden rounded-2xl bg-surface shadow-[0_24px_64px_rgba(0,0,0,0.25)]',
+                'flex max-h-full w-full flex-col overflow-y-auto rounded-2xl bg-surface shadow-[0_24px_64px_rgba(0,0,0,0.25)]',
                 className,
               )}
             >

@@ -55,6 +55,8 @@ export function VirtualKeyboard({
     kind: 'text',
     activeEl,
     overlayRef: panelRef,
+    dragX,
+    dragY,
     fallbackSize: { width: 760, height: 340 },
   })
 

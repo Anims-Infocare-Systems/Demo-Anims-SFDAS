@@ -30,7 +30,7 @@ export function Button({ variant = 'secondary', loading, icon, size = 'md', clas
       aria-busy={loading || undefined}
       disabled={disabled || loading}
       className={twMerge(
-        'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[8px] px-5 text-[15px] font-semibold',
+        'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] px-5 text-[15px] font-semibold',
         'transition-[background-color,color] duration-150 ease-[var(--ease-out-strong)] disabled:cursor-not-allowed disabled:active:scale-100',
         size === 'lg' ? 'h-[52px] short:h-12' : 'h-12 short:h-11',
         VARIANTS[variant],

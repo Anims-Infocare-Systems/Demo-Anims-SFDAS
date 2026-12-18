@@ -48,7 +48,7 @@ export function MachineSelector({
               disabled={off}
               onClick={() => onChange(m.id)}
               aria-pressed={selected}
-              className={`relative flex h-[84px] flex-col justify-between rounded-xl border-2 px-3 py-3 text-left transition-[border-color,background-color,box-shadow] duration-150 ease-[var(--ease-out-strong)] short:h-[72px] short:py-2.5 ${
+              className={`relative flex min-h-[84px] flex-col justify-between rounded-xl border-2 px-3 py-3 text-left transition-[border-color,background-color,box-shadow] duration-150 ease-[var(--ease-out-strong)] short:min-h-[72px] short:py-2.5 ${
                 selected
                   ? 'border-accent bg-accent-soft ring-2 ring-accent/25'
                   : off
@@ -60,7 +60,7 @@ export function MachineSelector({
                         : 'border-line bg-surface hover:border-line-strong'
               }`}
             >
-              <span className={`text-[18px] font-extrabold tracking-tight tabular-nums ${off ? 'text-ink-3' : 'text-ink'}`}>{m.id}</span>
+              <span className={`max-w-full [overflow-wrap:anywhere] text-[18px] font-extrabold tracking-tight tabular-nums ${off ? 'text-ink-3' : 'text-ink'}`}>{m.id}</span>
               {off ? (
                 <span className="flex items-center gap-1 whitespace-nowrap text-[12px] font-semibold text-ink-3">
                   <Wrench className="size-3.5 shrink-0" />
@@ -69,7 +69,7 @@ export function MachineSelector({
               ) : isRunning ? (
                 <span className="inline-flex max-w-full items-center gap-1 whitespace-nowrap rounded-md bg-ok px-1.5 py-0.5 text-[11px] font-bold text-white">
                   <span className="size-1.5 shrink-0 rounded-full bg-white" aria-hidden="true" />
-                  <span className="truncate">Running · {runningFrom}</span>
+                  <span className="whitespace-normal">Running · {runningFrom}</span>
                 </span>
               ) : plan ? (
                 <span className="w-fit whitespace-nowrap rounded-md bg-accent px-2 py-0.5 text-[11.5px] font-bold text-white">

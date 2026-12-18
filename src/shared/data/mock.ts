@@ -1,6 +1,6 @@
 /*
   ─────────────────────────────────────────────────────────────
-  MOCK DATA — stands in for the ANIMS BMS API.
+  MOCK DATA — stands in for the ANIMS SFDAS API.
   Every export here marks a call the real app makes:
     COMPANY / EMPLOYEE  → GET /auth/session        (after login)
     SHIFTS / TEAMS      → GET /masters/shifts, /masters/teams

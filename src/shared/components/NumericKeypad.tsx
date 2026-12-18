@@ -13,6 +13,7 @@ import { twMerge } from 'tailwind-merge'
 export function NumericKeypad({
   open = true,
   inline = false,
+  decimal = false,
   disabled = false,
   activeEl = null,
   label,
@@ -25,6 +26,7 @@ export function NumericKeypad({
   className?: string
   open?: boolean
   inline?: boolean
+  decimal?: boolean
   disabled?: boolean
   activeEl?: HTMLElement | null
   label: string
@@ -44,6 +46,8 @@ export function NumericKeypad({
     kind: 'numeric',
     activeEl,
     overlayRef: panelRef,
+    dragX,
+    dragY,
     fallbackSize: { width: 316, height: 396 },
   })
 
@@ -53,6 +57,7 @@ export function NumericKeypad({
   }, [activeEl, open, dragX, dragY])
   const press = (k: string) => {
     if (disabled) return
+    if (k === '.') return onChange((value || '0') + '.')
     if (k === 'back') return onChange(value.slice(0, -1))
     if (k === 'clear') return onChange('')
     const next = (value === '0' ? '' : value) + k
@@ -155,15 +160,29 @@ export function NumericKeypad({
               {value || <span className="text-white/30">0</span>}
             </div>
             {keys}
-            {onClose && (
-              <button
-                type="button"
-                onClick={onClose}
-                className="mt-3 flex h-12 w-full items-center justify-center rounded-xl bg-accent text-[16px] font-bold transition-[background-color,transform] duration-100 hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 active:scale-[0.98] short:mt-2.5 short:h-11"
-              >
-                Done
-              </button>
-            )}
+            <div className="flex gap-2">
+              {decimal && (
+                <button
+                  type="button"
+                  aria-label="Decimal point"
+                  disabled={value.includes('.')}
+                  onPointerDown={e => e.preventDefault()}
+                  onClick={() => press('.')}
+                  className="mt-3 flex h-12 w-1/3 shrink-0 short:mt-2.5 short:h-11 items-center justify-center rounded-xl bg-white/10 text-[22px] font-bold text-white disabled:opacity-45"
+                >
+                  .
+                </button>
+              )}
+              {onClose && (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="mt-3 flex h-12 w-full items-center justify-center rounded-xl bg-accent text-[16px] font-bold transition-[background-color,transform] duration-100 hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 active:scale-[0.98] short:mt-2.5 short:h-11"
+                >
+                  Done
+                </button>
+              )}
+            </div>
           </motion.div>
         </div>
       )}

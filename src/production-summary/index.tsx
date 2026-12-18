@@ -233,7 +233,7 @@ export default function ProductionSummary(props: Props) {
   return (
     <TabletAppShell menu={`${mod.name} · Production Summary`} active="production" onNavigate={p.onNavigate}>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-8 py-4 short:px-5 short:py-2.5">
-        <div className="mx-auto flex w-full max-w-[1160px] flex-col gap-8 short:gap-2.5">
+        <div className="mx-auto flex w-full max-w-[1160px] flex-col gap-[clamp(8px,calc(25dvh-164px),32px)] short:gap-[clamp(6px,calc(10dvh-54px),10px)]">
           {/* Top bar */}
           <div className="flex shrink-0 items-center justify-between gap-4">
             <button
@@ -247,7 +247,7 @@ export default function ProductionSummary(props: Props) {
           </div>
 
           {/* Upper summary container (matching reference layout) */}
-          <div className="mt-[50px] rounded-2xl border border-line bg-surface shadow-[0_1px_3px_rgba(22,22,22,0.04)] short:mt-2">
+          <div className="mt-[clamp(0px,calc(50dvh-367px),50px)] rounded-2xl border border-line bg-surface shadow-[0_1px_3px_rgba(22,22,22,0.04)] short:mt-2">
             {/* Top summary strip: 3 centered quantity columns */}
             <div className="grid grid-cols-1 border-b border-line sm:grid-cols-3">
               <div className="flex flex-col items-center justify-center border-b border-line px-6 py-4 text-center sm:border-b-0 sm:border-r short:px-4 short:py-2.5">
@@ -595,7 +595,7 @@ function StatChip({ label, value, tone }: { label: string; value: number; tone: 
 
 function SummaryRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-line/70 py-2.5 last:border-b-0 short:py-1.5">
+    <div className="flex items-center justify-between gap-3 border-b border-line/70 py-[clamp(6px,calc(5dvh-30px),10px)] last:border-b-0 short:py-1.5">
       <span className="shrink-0 text-[14px] font-semibold text-ink-3">{label}</span>
       <span className="min-w-0 truncate text-right text-[15.5px] font-extrabold tabular-nums text-ink" title={value}>
         {value}

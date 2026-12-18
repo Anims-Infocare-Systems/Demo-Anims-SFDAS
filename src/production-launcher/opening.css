@@ -32,7 +32,7 @@
 @media(min-width:601px){
   [data-blue-theme] .opening-plan.planned dl{
     display:grid;
-    grid-template-columns:1fr 1.9fr minmax(max-content,1.4fr) .55fr;
+    grid-template-columns:1fr 1.9fr minmax(0,1.4fr) .55fr;
     align-items:start;
   }
 }
@@ -40,6 +40,7 @@
   [data-blue-theme] .opening-plan.planned dl{grid-template-columns:1fr 1.5fr;row-gap:6px}
 }
 .opening-plan dt{font-size:13px;color:var(--color-ink-3)}
+.opening-plan dl>div{min-width:0;overflow-wrap:anywhere}
 .opening-plan dd{font-weight:700}
 .opening-plan button{background:var(--blue-accent, #c44806);color:white;transition:background-color .15s,transform .14s ease-out}
 .opening-plan button:hover{background:var(--blue-accent-hover, #b13f05)}

@@ -8,8 +8,7 @@ import { AlertCircle, CheckCircle2, Delete, Eye, EyeOff, LogIn } from 'lucide-re
 import { Logo } from '../shared/components/Logo'
 import { Button } from '../shared/components/Button'
 import { Field, SelectInput, TextInput } from '../shared/components/Field'
-import { GlobalNumericKeypad } from '../shared/components/GlobalNumericKeypad'
-import { GlobalVirtualKeyboard } from '../shared/components/GlobalVirtualKeyboard'
+import { FieldKeyboard } from '../shared/components/FieldKeyboard'
 import { ToastViewport, showToast } from '../shared/components/Toast'
 import { EMPLOYEES, QUALITY_EMPLOYEES, employeeById, hasProductionAccess, hasQualityAccess, type Employee } from '../shared/data/mock'
 import { useNativeViewportShift, useOverlayShift } from '../shared/lib/inputOverlay'
@@ -23,7 +22,7 @@ type Props = Partial<typeof args> & {
 
 function employeeLabel(emp: Employee) {
   const roles = [hasProductionAccess(emp) && 'Operator', hasQualityAccess(emp) && 'Quality']
-  return `${emp.id} · ${emp.name} (${roles.filter(Boolean).join(', ')})`
+  return `${emp.id} Â· ${emp.name} (${roles.filter(Boolean).join(', ')})`
 }
 
 const DEMO_CODE = '0000'
@@ -156,9 +155,9 @@ export default function Login(props: Props) {
   }
 
   return (
-    <main className="flex h-screen w-full items-center justify-center overflow-hidden industrial-background p-6 short:p-3">
+    <main className="flex h-dvh w-full items-center justify-center overflow-y-auto industrial-background p-6 short:p-3">
       <div
-        className="flex w-full max-w-[420px] flex-col items-center gap-5 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] short:gap-3"
+        className="flex w-full max-w-[420px] shrink-0 flex-col my-auto items-center gap-5 transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] short:gap-3"
         style={shiftTarget === 'main' && shiftY !== 0 ? { transform: `translateY(${shiftY}px)` } : undefined}
       >
         <Logo tone="dark" />
@@ -311,7 +310,7 @@ export default function Login(props: Props) {
                       className="flex items-center justify-center gap-1.5 text-[13px] font-bold text-ok"
                     >
                       <CheckCircle2 className="size-4" aria-hidden="true" />
-                      PIN verified — signing in…
+                      PIN verified â€” signing inâ€¦
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -379,14 +378,13 @@ export default function Login(props: Props) {
             <Button type="button" onClick={() => { cancelPinTimer(); onCancel() }} className="mt-5 w-full short:mt-3">Cancel</Button>
           ) : (
             <Button type="submit" variant="primary" size="lg" loading={signingIn} icon={<LogIn className="size-5" />} className="mt-5 w-full short:mt-3">
-              {signingIn ? 'Signing in…' : 'Login'}
+              {signingIn ? 'Signing inâ€¦' : 'Login'}
             </Button>
           )}
         </form>
       </div>
       <ToastViewport />
-      <GlobalVirtualKeyboard />
-      <GlobalNumericKeypad />
+      <FieldKeyboard />
     </main>
   )
 }

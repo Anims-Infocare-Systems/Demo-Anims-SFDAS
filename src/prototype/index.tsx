@@ -372,7 +372,7 @@ export default function AnimsBms(props: Props) {
 
   const direction = visit && !confirmOperator ? 1 : -1
   return (
-    <div className="relative h-screen w-full overflow-hidden industrial-background">
+    <div className="relative h-dvh w-full overflow-hidden industrial-background">
       <QualityVisit.Provider value={visit !== null}>
         <AnimatePresence initial={false} custom={{ dir, reduce }}>
           <ModulePage key={step} dir={visit ? direction : dir} reduce={reduce} paused={visit !== null}

@@ -1,3 +1,4 @@
+import { useNativeViewportShift, useOverlayShift } from '../shared/lib/inputOverlay'
 import { Field, SelectInput } from '../shared/components/Field'
 import { SEED_RECORDS, moduleById } from '../shared/data/mock'
 import React, { useState } from 'react'
@@ -269,6 +270,8 @@ export function Inspection({
     ['Shift Details', inspectionShift(card.shift)],
     ['Date', card.date],
   ] as const
+  useNativeViewportShift()
+  const { target, shiftY } = useOverlayShift()
   const metrics = [
     ['Total Production', card.qty, 'border-line bg-surface-2/70'],
     ['Total Inspected', counts.total, 'border-ok/35 bg-ok-soft/45'],
@@ -278,7 +281,7 @@ export function Inspection({
     ['Remaining', card.qty - counts.total, 'border-line bg-surface-2/70'],
   ] as const
   return (
-    <main className="qc-page opening-content">
+    <main className="qc-page opening-content" style={target === 'main' && shiftY ? { position: 'relative', top: shiftY } : undefined}>
       <fieldset disabled={busy} className="contents">
         <div className="flex items-center gap-3">
           <button
@@ -290,7 +293,7 @@ export function Inspection({
             <ArrowLeft className="size-4.5" />
           </button>
           <h1 className="text-[22px] font-extrabold tracking-tight mr-auto">IN-PROCESS INSPECTION ENTRY</h1>
-          <Button disabled={!selected.length} onClick={() => preview(true)}>
+          <Button disabled={!selected.length} className="rounded-[10px]" onClick={() => preview(true)}>
             View Drawing
           </Button>
         </div>
@@ -337,7 +340,7 @@ export function Inspection({
               {menu && (
                 <>
                   <div className="fixed inset-0 z-20" />
-                  <section className="absolute left-0 top-full z-30 w-80 mt-1 shadow-xl flex flex-col max-h-[min(55vh,400px)]">
+                  <section className="absolute left-0 top-full z-30 w-80 mt-1 shadow-xl flex flex-col max-h-[min(55dvh,400px)]">
                     <input
                       placeholder="Search Routecards"
                       value={query}
@@ -611,10 +614,10 @@ export function Inspection({
           </>
         )}
         <div className="flex gap-3 mt-auto">
-          <Button className="mr-auto" onClick={close}>
+          <Button className="mr-auto rounded-[10px]" onClick={close}>
             Cancel
           </Button>
-          <Button variant="primary" disabled={!ids.length} onClick={() => submit(selected.length > 1)}>
+          <Button variant="primary" className="rounded-[10px]" disabled={!ids.length} onClick={() => submit(selected.length > 1)}>
             Save Inspection
           </Button>
         </div>
@@ -810,7 +813,7 @@ function Drawing({ card, close }: { card: Card; close: () => void }) {
       open
       onDismiss={close}
       className={
-        full ? '!fixed inset-0 !h-screen !max-h-screen !rounded-none' : 'w-[81%] max-w-[51.84rem] h-[66.42vh]'
+        full ? '!fixed inset-0 !h-dvh !max-h-dvh !rounded-none' : 'w-[81%] max-w-[51.84rem] h-[66.42dvh]'
       }
     >
       <PopupHeader title="View Drawing" close={close}>

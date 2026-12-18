@@ -208,21 +208,25 @@ export function useOverlayPlacement({
   activeEl,
   overlayRef,
   fallbackSize,
+  dragX,
+  dragY,
 }: {
   open: boolean
   kind: 'numeric' | 'text'
   activeEl: HTMLElement | null
   overlayRef: React.RefObject<HTMLDivElement | null>
   fallbackSize: { width: number; height: number }
+  dragX: { set: (value: number) => void }
+  dragY: { set: (value: number) => void }
 }) {
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
 
   const recalc = useCallback(() => {
     if (!open || !activeEl || !activeEl.isConnected) return
     const vv = readVisualViewport()
-    const box = overlayRef.current?.getBoundingClientRect()
-    const overlayWidth = box && box.width > 40 ? box.width : fallbackSize.width
-    const overlayHeight = box && box.height > 40 ? box.height : fallbackSize.height
+    const box = overlayRef.current
+    const overlayWidth = box && box.offsetWidth > 40 ? box.offsetWidth : fallbackSize.width
+    const overlayHeight = box && box.offsetHeight > 40 ? box.offsetHeight : fallbackSize.height
     const inModal = !!activeEl.closest('[role="dialog"]')
     const target: ShiftTarget = inModal ? 'modal' : 'main'
     const appliedShiftY = shiftState.target === target ? shiftState.shiftY : 0
@@ -257,7 +261,17 @@ export function useOverlayPlacement({
 
   useEffect(() => {
     if (!open || !activeEl) return
-    const onViewportChange = () => recalc()
+    // Drag constraints rebase their offsets on resize. Re-anchor to the field
+    // after that pass, using the new viewport instead of the old drag offset.
+    let frame = 0
+    const onViewportChange = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        dragX.set(0)
+        dragY.set(0)
+        recalc()
+      })
+    }
     window.addEventListener('resize', onViewportChange)
     const vv = window.visualViewport
     vv?.addEventListener('resize', onViewportChange)
@@ -268,12 +282,13 @@ export function useOverlayPlacement({
     if (ro && node) ro.observe(node)
 
     return () => {
+      cancelAnimationFrame(frame)
       window.removeEventListener('resize', onViewportChange)
       vv?.removeEventListener('resize', onViewportChange)
       vv?.removeEventListener('scroll', onViewportChange)
       ro?.disconnect()
     }
-  }, [open, activeEl, overlayRef, recalc])
+  }, [open, activeEl, overlayRef, recalc, dragX, dragY])
 
   useEffect(() => {
     return () => clearOverlayShift(kind)
@@ -296,6 +311,12 @@ export function useNativeViewportShift() {
       const active = document.activeElement
       const isEditable = active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement
       const keyboardLikelyOpen = window.innerHeight - vv.height > 80
+
+      // Android's resizes-content mode shrinks both viewports together.
+      // Scroll the existing pane when the keyboard reduces the available height.
+      if (isEditable && !keyboardLikelyOpen && window.innerHeight < 600) {
+        active.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      }
 
       if (!isEditable || !keyboardLikelyOpen) {
         clearOverlayShift('native')

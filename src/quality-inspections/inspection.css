@@ -67,6 +67,11 @@
 .qc-page .qc-defect .qc-field {
   gap: 6px;
 }
+.qc-page .qc-defect .qc-field > span:first-child {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
 @media (max-height: 650px) {
   .qc-page .qc-defect {
     padding: 16px 24px;
@@ -323,7 +328,8 @@
 
 .qc-page .qc-info .qc-line {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(11rem, 1fr);
+  overflow-wrap: anywhere;
 }
 .qc-page .qc-info .qc-heading {
   justify-self: start;
@@ -358,4 +364,46 @@
 }
 .qc-page .qc-details {
   grid-template-columns: minmax(300px, 1.15fr) 1fr 1.24fr 1fr;
+}
+
+@media (max-width: 1100px) {
+  .qc-records[class] {
+    --record-columns: 68px 106px 86px 15% repeat(2, minmax(0, 1fr)) 13%;
+  }
+  .qc-records :is(th, td) { padding-inline: 7px; }
+}
+@media (max-height: 810px) {
+  .qc-page .qc-info { margin-top: clamp(0px, 40dvh - 317px, 10px); }
+}
+@media (max-height: 935px) {
+  .qc-page .qc-checks td { padding-block: clamp(1px, 2dvh - 13px, 2px); }
+}
+@media (max-height: 750px) {
+  .qc-page.opening-content { gap: 4px; padding-block: 4px; }
+  .qc-page :is(.qc-summary, .qc-checks, .qc-info) { padding-block: 4px; }
+  .qc-page .qc-details { row-gap: 2px; }
+  .qc-page .qc-field { gap: 1px; }
+  .qc-page .qc-value { min-height: 28px; padding-block: 2px; }
+  .qc-page .qc-stat { padding-block: 2px; }
+  .qc-page .qc-line, .qc-page .qc-summary .qc-line { margin-bottom: 2px; min-height: 28px; }
+}
+@media (max-height: 650px) {
+  .qc-page.opening-content { padding-block: 2px; }
+  .qc-page .qc-checks :is(input, .choice, .qc-method > button) {
+    height: clamp(30px, 10dvh - 30px, 34px);
+    padding-block: 2px;
+  }
+}
+@media (max-height: 640px) {
+  .qc-page.opening-content { gap: 3px; }
+  .qc-page .qc-checks input[aria-invalid="true"] { padding-block: 0; height: 27px; }
+  .qc-page :is(.qc-summary, .qc-checks, .qc-info) { padding-block: 3px; }
+  .qc-page .qc-checks td { padding-block: 0; }
+  .qc-page .qc-checks th { padding-block: 1px; }
+  .qc-page .qc-checks .qc-line { margin-bottom: 0; }
+  .qc-page .qc-stat { padding-block: 0; }
+}
+@media (max-height: 599px) {
+  .qc-page.opening-content { overflow-y: auto; }
+  .qc-page .qc-checks { min-height: 11rem; }
 }

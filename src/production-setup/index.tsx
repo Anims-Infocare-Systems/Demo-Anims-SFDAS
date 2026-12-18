@@ -1,3 +1,4 @@
+import './workspace.css'
 import React, { useMemo, useState } from 'react'
 import {
   ArrowLeft,
@@ -420,7 +421,7 @@ export default function ProductionSetup(props: Props) {
     <TabletAppShell menu={`${mod.name} · Entry`} active="production" employee={employee} onNavigate={(id) =>
       id === 'quality' ? onNavigate?.(id) : requestLeave(() => onNavigate?.(id))
     }>
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-8 py-5 short:px-5 short:py-3">
+      <div className="setup-workspace flex min-h-0 flex-1 flex-col overflow-hidden px-8 py-5 short:px-5 short:py-3">
         <div className="mx-auto mt-[22px] flex min-h-0 w-full max-w-[1160px] flex-1 flex-col gap-3.5 short:mt-2 short:gap-2.5 [&_label>span:first-child]:font-extrabold">
           {/* Top bar + centered 4 KPI cards */}
           <div className="grid shrink-0 grid-cols-[36px_minmax(0,1fr)_36px] items-center gap-4">
@@ -443,9 +444,9 @@ export default function ProductionSetup(props: Props) {
             <div aria-hidden="true" />
           </div>
 
-          <div className="-mt-[16px] min-h-0 overflow-y-auto short:mt-0 [scrollbar-width:thin]">
+          <div className="setup-form -mt-[16px] min-h-0 overflow-y-auto short:mt-0 [scrollbar-width:thin]">
           {/* Main 2-column content area: Component Details (left) + Time/Efficiency/Image (right) */}
-          <div className="mb-3.5 grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,1fr)_396px] short:mb-2.5 short:gap-3">
+          <div className="setup-details mb-3.5 grid grid-cols-1 items-stretch gap-5 min-[900px]:grid-cols-[minmax(0,1fr)_clamp(340px,34vw,396px)] short:mb-2.5 short:gap-3">
             <section className="grid grid-cols-1 gap-x-5 gap-y-2 rounded-2xl border border-line bg-surface p-4 shadow-[0_1px_3px_rgba(22,22,22,0.04)] sm:grid-cols-2 short:gap-y-1.5 short:p-3.5">
               <div className="flex items-start justify-between gap-2 sm:col-span-2">
                 <h2 className="inline-flex self-start items-center rounded-[8px] bg-accent px-3.5 py-1 text-[15px] font-extrabold leading-tight tracking-tight text-white shadow-xs short:px-3 short:py-0.5 short:text-[13.5px]">Component Details</h2>
@@ -553,7 +554,7 @@ export default function ProductionSetup(props: Props) {
               </section>
 
             {/* Right Column: Time Details + Operator Efficiency + Item Image */}
-            <div className="flex min-h-0 flex-col justify-between gap-4 short:gap-2.5">
+            <div className="setup-time flex min-h-0 flex-col justify-between gap-4 short:gap-2.5">
               <section className="flex flex-col gap-2 rounded-2xl border border-line bg-surface p-4 shadow-[0_1px_3px_rgba(22,22,22,0.04)] short:gap-1.5 short:p-3">
                 <h2 className="inline-flex self-start items-center rounded-[8px] bg-accent px-3.5 py-1 text-[15px] font-extrabold leading-tight tracking-tight text-white shadow-xs short:px-3 short:py-0.5 short:text-[13.5px]">Time Details (Hours)</h2>
 
@@ -605,7 +606,7 @@ export default function ProductionSetup(props: Props) {
           </div>
 
           {/* Production Quantities Card */}
-          <section className="flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4 shadow-[0_1px_3px_rgba(22,22,22,0.04)] short:gap-2 short:p-3.5">
+          <section className="setup-quantities flex flex-col gap-2.5 rounded-2xl border border-line bg-surface p-4 shadow-[0_1px_3px_rgba(22,22,22,0.04)] short:gap-2 short:p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="inline-flex self-start items-center rounded-[8px] bg-accent px-3.5 py-1 text-[15px] font-extrabold leading-tight tracking-tight text-white shadow-xs short:px-3 short:py-0.5 short:text-[13.5px]">Production Quantities</h2>
               <div className="flex items-center gap-3 text-[14px] font-bold tabular-nums text-ink-2">
@@ -1033,7 +1034,7 @@ function KpiChip({
           ? 'border-amber/25 bg-amber-soft/60'
           : 'border-line bg-[color:var(--color-performance,var(--color-surface))]'
   return (
-    <div className={`flex min-h-[86px] items-center gap-4 rounded-2xl border px-5 py-4 shadow-[0_1px_2px_rgba(22,22,22,0.03)] short:min-h-[64px] short:gap-3 short:px-3.5 short:py-2.5 max-[1180px]:gap-2 max-[1180px]:px-2.5 max-[1180px]:py-2 max-[1180px]:min-h-16 ${bg}`}>
+    <div className={`setup-kpi flex min-h-[86px] items-center gap-4 rounded-2xl border px-5 py-4 shadow-[0_1px_2px_rgba(22,22,22,0.03)] short:min-h-[64px] short:gap-3 short:px-3.5 short:py-2.5 max-[1180px]:gap-2 max-[1180px]:px-2.5 max-[1180px]:py-2 max-[1180px]:min-h-16 ${bg}`}>
       <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-surface shadow-2xs short:size-9 max-[1180px]:size-9">{icon}</div>
       <div className="min-w-0 leading-tight">
         <div className="truncate text-[15.5px] font-extrabold text-ink short:text-[13px]">{label}</div>
