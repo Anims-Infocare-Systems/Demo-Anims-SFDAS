@@ -1,0 +1,45 @@
+/* Keep both panels aligned, with the action bar outside the scroll region. */
+@media (min-width: 900px) {
+  .setup-workspace {
+    --panel-pad: clamp(4px, 4dvh - 21px, 16px);
+    --row-gap: clamp(2px, 3dvh - 19px, 8px);
+    --section-gap: clamp(4px, 4dvh - 22px, 14px);
+    padding: clamp(4px, 5dvh - 27px, 20px) clamp(12px, 8vw - 65px, 32px);
+  }
+  .setup-workspace > div {
+    margin-top: 0;
+    gap: var(--section-gap);
+  }
+  .setup-workspace > div > .grid > * { top: auto; }
+  .setup-workspace .setup-form { margin-top: 0; }
+  .setup-details { gap: clamp(10px, 4vw - 30px, 20px); margin-bottom: var(--section-gap); }
+  .setup-details section, .setup-quantities {
+    padding-block: var(--panel-pad);
+    row-gap: var(--row-gap);
+  }
+  .setup-details > section { column-gap: clamp(8px, 4vw - 30px, 20px); }
+  .setup-details label, .setup-quantities label { gap: clamp(1px, 2dvh - 13px, 6px); }
+  .setup-time, .setup-time > div { gap: var(--section-gap); }
+  .setup-time > div > section:first-child { padding-inline: 8px; }
+  .setup-time > div > section:last-child {
+    /* Let the adjacent efficiency panel set row height for both SVG and raster parts. */
+    contain: size;
+    width: clamp(94px, 40vw - 365px, 144px);
+    padding-block: 4px;
+  }
+  .setup-details > section > div:first-child { overflow-wrap: anywhere; }
+}
+
+@media (min-width: 900px) and (max-height: 880px) {
+  .setup-workspace .setup-kpi {
+    min-height: 0;
+    padding-block: clamp(4px, 4dvh - 21px, 16px);
+  }
+  .setup-time > section > div:last-child { padding-block: clamp(1px, 3dvh - 18px, 8px); }
+  .setup-time > div > section > div { gap: var(--row-gap); }
+  .setup-quantities > .grid > .rounded-xl { padding-block: clamp(2px, 3dvh - 18px, 8px); }
+}
+@media (min-width: 900px) and (max-width: 1100px) {
+  .setup-details section { padding-inline: 9px; }
+  .setup-details label :is(button, input, .bg-readonly) { padding-inline: 7px; gap: 4px; }
+}
