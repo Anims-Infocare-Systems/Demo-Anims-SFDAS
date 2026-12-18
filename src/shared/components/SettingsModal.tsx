@@ -1,5 +1,5 @@
 import React from 'react'
-import { Calculator, Download, KeyRound, Keyboard, Palette, RefreshCw, RotateCcw, X } from 'lucide-react'
+import { Calculator, Download, KeyRound, Keyboard, Palette, RotateCcw, X } from 'lucide-react'
 
 import { Modal } from './Modal'
 import {
@@ -10,14 +10,14 @@ import {
   setVirtualKeyboardEnabled,
   useSettings,
 } from '../lib/settings'
-import { applyPwaUpdate, promptPwaInstall, usePwaStatus } from '../lib/pwa'
+import { promptPwaInstall, usePwaStatus } from '../lib/pwa'
 import { resetPersistedState } from '../lib/storage'
 import { showToast } from './Toast'
 
 /** Application settings modal accessed from the top-right navigation menu. */
 export function SettingsModal() {
   const { modalOpen, virtualKeyboard, numericKeypad, pinLogin, theme } = useSettings()
-  const { canInstall, isStandalone, needRefresh } = usePwaStatus()
+  const { canInstall, isStandalone } = usePwaStatus()
 
   return (
     <Modal open={modalOpen} onDismiss={closeSettingsModal} className="max-w-[460px]">
@@ -74,19 +74,9 @@ export function SettingsModal() {
           <SettingAction
             icon={<Download className="size-6" aria-hidden="true" />}
             title="Install App"
-            description="Add ANIMS SFDAS to your home screen for full-screen offline use."
+            description="Add Anims SFDAS to your home screen for full-screen offline use."
             actionLabel="Install"
             onAction={() => { void promptPwaInstall() }}
-          />
-        )}
-
-        {needRefresh && (
-          <SettingAction
-            icon={<RefreshCw className="size-6" aria-hidden="true" />}
-            title="Update Available"
-            description="A newer offline version is ready to apply."
-            actionLabel="Update"
-            onAction={() => { void applyPwaUpdate() }}
           />
         )}
 

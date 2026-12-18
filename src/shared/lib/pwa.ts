@@ -11,19 +11,14 @@ interface BeforeInstallPromptEvent extends Event {
 type PwaSnapshot = {
   canInstall: boolean
   isStandalone: boolean
-  needRefresh: boolean
-  offlineReady: boolean
 }
 
 let snapshot: PwaSnapshot = {
   canInstall: false,
   isStandalone: checkStandalone(),
-  needRefresh: false,
-  offlineReady: false,
 }
 
 let deferredPrompt: BeforeInstallPromptEvent | null = null
-let updateSW: ((reloadPage?: boolean) => Promise<void>) | null = null
 let initialized = false
 const listeners = new Set<(s: PwaSnapshot) => void>()
 
@@ -55,7 +50,7 @@ export function initPwa(): void {
   window.addEventListener('appinstalled', () => {
     deferredPrompt = null
     emit({ canInstall: false, isStandalone: true })
-    showToast('ANIMS SFDAS installed as an app.')
+    showToast('Anims SFDAS installed as an app.')
   })
 
   const mq = window.matchMedia('(display-mode: standalone)')
@@ -64,16 +59,7 @@ export function initPwa(): void {
   })
 
   try {
-    updateSW = registerSW({
-      immediate: true,
-      onNeedRefresh() {
-        emit({ needRefresh: true })
-        showToast('App update ready. Open Settings to apply.')
-      },
-      onOfflineReady() {
-        emit({ offlineReady: true })
-      },
-    })
+    registerSW({ immediate: true })
   } catch {
     // SW registration is skipped in unsupported/non-secure contexts
   }
@@ -89,11 +75,6 @@ export async function promptPwaInstall(): Promise<boolean> {
     return true
   }
   return false
-}
-
-export async function applyPwaUpdate(): Promise<void> {
-  if (!updateSW) return
-  await updateSW(true)
 }
 
 export function usePwaStatus(): PwaSnapshot {

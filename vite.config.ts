@@ -1,4 +1,3 @@
-import { productionApi } from './server/production.mjs'
 import * as catalog from './src/shared/data/mock.ts'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
@@ -15,12 +14,12 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'prompt',
+      registerType: 'autoUpdate',
       includeAssets: [],
       manifest: {
         id: '/',
-        name: 'ANIMS SFDAS - Production & QC',
-        short_name: 'ANIMS SFDAS',
+        name: 'Anims SFDAS',
+        short_name: 'Anims SFDAS',
         description: 'Shop Floor Digital Automation Systems - Production Entry and Quality Inspection',
         start_url: '/',
         scope: '/',
@@ -30,19 +29,25 @@ export default defineConfig({
         background_color: '#E6E4E1',
         icons: [
           {
-            src: '/icons/icon-192.png',
+            src: '/pwa/icon-192x192.png',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/icons/icon-512.png',
+            src: '/pwa/icon-512x512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: '/icons/icon-maskable-512.png',
+            src: '/pwa/icon-maskable-192x192.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+          {
+            src: '/pwa/icon-maskable-512x512.png',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',
@@ -63,8 +68,15 @@ export default defineConfig({
     }),
     {
       name: 'production-service',
-      configureServer(server) { server.middlewares.use(productionApi(catalog)) },
-      configurePreviewServer(server) { server.middlewares.use(productionApi(catalog)) },
+      apply: 'serve',
+      async configureServer(server) {
+        const { productionApi } = await import('./server/production.mjs')
+        server.middlewares.use(productionApi(catalog))
+      },
+      async configurePreviewServer(server) {
+        const { productionApi } = await import('./server/production.mjs')
+        server.middlewares.use(productionApi(catalog))
+      },
     },
   ],
   build: {
