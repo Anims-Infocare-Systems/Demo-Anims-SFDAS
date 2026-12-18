@@ -18,7 +18,7 @@ import { Button } from '../shared/components/Button'
 import { SuccessBadge } from '../shared/components/SuccessBadge'
 import { Modal } from '../shared/components/Modal'
 import type { ProductionRecord as Card, Reading } from '../shared/data/mock'
-import { plan, methods, validReading, summary, validate } from './checks.mjs'
+import { plan, methods, validReading, summary, inspectionIssue } from './checks.mjs'
 import './inspection.css'
 
 function PopupHeader({
@@ -61,13 +61,13 @@ type Pieces = Record<string, Reading[]>
 
 // Older stored demo entries predate the Routecard fields.
 const sampleRoutes = new Map(SEED_RECORDS.map((r) => [r.entryNo, r.sampleRoute]))
-function route(r: Card) {
+function route(r: Card, includeQuantity = true) {
   const sample = r.sampleRoute ?? sampleRoutes.get(r.entryNo)
   const number = r.details?.routeCard || sample?.id
   const quantity = r.details?.routeCard ? r.details.routeQty : sample?.qty
   if (!number) return 'Routecard unavailable'
   const value = Number(String(quantity ?? '').replaceAll(',', ''))
-  return value > 0 ? number + ' - ' + value.toLocaleString('en-US') : number
+  return includeQuantity && value > 0 ? number + ' - ' + value.toLocaleString('en-US') : number
 }
 // Use Production Entry's display hours for the recorded shift, independent of the current time.
 function inspectionShift(shift: string) {
@@ -99,6 +99,13 @@ function RouteLabel({ record }: { record: Card }) {
 }
 
 const emptyDefect = { type: '', qty: 1, cause: '', remarks: '' }
+type SaveIssue = {
+  routecard: string
+  message: string
+  piece: number | null
+  problems: { index: number; names: string[]; reason: string }[]
+}
+
 export function Inspection({
   initial,
   records,
@@ -124,7 +131,8 @@ export function Inspection({
   const [defect, edit] = useState<
     typeof emptyDefect & { result: 'Rework' | 'Rejection'; index: number; entryNo: string }
   >()
-  const [message, notify] = useState<string | string[]>(''),
+  const checks = React.useRef<HTMLTableSectionElement>(null)
+  const [message, notify] = useState<string | string[] | SaveIssue>(''),
     [busy, lock] = useState(false)
   const [done, confirm] = useState(false)
   const [leaveAction, setLeaveAction] = useState<(() => void) | null>(null)
@@ -205,10 +213,10 @@ export function Inspection({
     if (busy) return
     const items = bulk ? selected : [card]
     for (const r of items) {
-      const error = validate(r, get(r), bulk)
+      const error = inspectionIssue(r, get(r), bulk)
       if (error) {
         activate(r.entryNo)
-        notify(route(r) + ' · ' + error)
+        notify({ ...error, routecard: route(r, false) })
         return
       }
     }
@@ -256,6 +264,22 @@ export function Inspection({
   const dismiss = () => {
     notify('')
     if (done) close()
+  }
+  function review(issue: SaveIssue) {
+    const next = issue.piece
+    if (next && next !== piece) {
+      move(prev => ({ ...prev, [id]: next }))
+      // A correction on another piece must not overwrite the original batch.
+      setBatchFrom(prev => {
+        const copy = { ...prev }
+        delete copy[id]
+        return copy
+      })
+    }
+    dismiss()
+    requestAnimationFrame(() => {
+      checks.current?.rows[issue.problems[0]?.index ?? 0]?.scrollIntoView({ block: 'center' })
+    })
   }
   function closeMenu() {
     toggle(false)
@@ -515,7 +539,7 @@ export function Inspection({
                       ))}
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody ref={checks}>
                     {params.map((p, i) => {
                       const row = rows[i],
                         bad = !!row.value && !validReading(row.value, p)
@@ -642,12 +666,31 @@ export function Inspection({
           </div>
         ) : (
           <>
-            <PopupHeader title="Check inspection details" close={dismiss} />
-            <div className="flex flex-col gap-5 overflow-auto p-6">
-              <p className="text-[15px] font-medium text-ink-2">{message}</p>
-              <Button className="self-end" variant="primary" onClick={dismiss}>
-                Done
-              </Button>
+            <PopupHeader title="Inspection not saved" close={dismiss} />
+            <div className="flex min-h-0 flex-col gap-5 p-6">
+              {typeof message === 'string' ? (
+                <p className="overflow-auto text-[15px] font-medium text-ink-2">{message}</p>
+              ) : (
+                <div className="min-h-0 overflow-auto text-[15px] font-medium text-ink-2 [overflow-wrap:anywhere]">
+                  <p className="font-bold text-ink">
+                    Routecard {message.routecard}
+                    {message.piece && ` · Piece ${message.piece}`}
+                  </p>
+                  {message.problems.length ? message.problems.map(problem => (
+                    <div key={problem.index} className="mt-3">
+                      <p className="font-semibold text-ink">{problem.names.join(', ')}</p>
+                      <p>{problem.reason}</p>
+                    </div>
+                  )) : <p className="mt-3">{message.message}</p>}
+                </div>
+              )}
+              {typeof message === 'object' && message.piece ? (
+                <Button className="shrink-0 self-end" variant="primary" onClick={() => review(message)}>
+                  Go to piece {message.piece}
+                </Button>
+              ) : (
+                <Button className="shrink-0 self-end" variant="primary" onClick={dismiss}>Close</Button>
+              )}
             </div>
           </>
         )}

@@ -33,23 +33,29 @@ export function validReading(value, p) {
     Math.abs(Number(value) - p.value) <= p.tol + 1e-10
   )
 }
-export function completeRow(row, p) {
-  if (
-    !row ||
-    !Number.isFinite(Number(row.value)) ||
-    !methods.includes(row.method) ||
-    typeof row.value !== 'string' ||
-    !/^(?:\d+\.?\d*|\.\d+)$/.test(row.value)
-  )
-    return false
-  if (row.result === 'OK') return validReading(row.value, p)
+function rowProblem(row, p) {
+  if (!row || row.value === '')
+    return row?.result ? 'Enter the actual reading.' : 'Enter the actual reading and select a result.'
+  if (typeof row.value !== 'string' || !/^(?:\d+\.?\d*|\.\d+)$/.test(row.value) || !Number.isFinite(Number(row.value)))
+    return 'Enter a non-negative number in Actual Reading.'
+  if (!methods.includes(row.method)) return 'Select a measurement method.'
+  if (row.result !== 'Rejection' && row.result !== 'Rework') {
+    if (!validReading(row.value, p))
+      return `Reading ${row.value} is outside the specification (${p.spec}). Verify the reading. If correct, select Rejection or Rework.`
+    if (row.result !== 'OK') return 'Select OK, Rejection or Rework.'
+    return
+  }
   const d = row.defect
-  return (
-    (row.result === 'Rejection' || row.result === 'Rework') &&
-    d?.qty === 1 &&
-    (row.result === 'Rework' || (typeof d.cause === 'string' && d.cause.trim().length > 0)) &&
-    [d.type, d.remarks].every((s) => typeof s === 'string' && s.trim())
-  )
+  const missing = []
+  if (typeof d?.type !== 'string' || !d.type.trim()) missing.push('Defect Type')
+  if (d?.qty !== 1) missing.push('Quantity (must be 1)')
+  if (row.result === 'Rejection' && (typeof d?.cause !== 'string' || !d.cause.trim())) missing.push('Root Cause')
+  if (typeof d?.remarks !== 'string' || !d.remarks.trim()) missing.push('Remarks')
+  if (missing.length) return `Open ${row.result} and complete ${missing.join(', ')}.`
+}
+
+export function completeRow(row, p) {
+  return !rowProblem(row, p)
 }
 export function summary(record, pieces) {
   const params = plan(record)
@@ -71,14 +77,43 @@ export function summary(record, pieces) {
   const total = okQty + matRejQty + macRejQty + reworkQty
   return { okQty, matRejQty, macRejQty, reworkQty, total }
 }
-export function validate(record, pieces, bulk) {
-  if (!pieces || typeof pieces !== 'object' || Array.isArray(pieces)) return 'Piece readings are required.'
+// Report the first blocked piece, grouping parameters that need the same fix.
+export function inspectionIssue(record, pieces, bulk) {
+  const issue = (message, piece = null, problems = []) => ({ message, piece, problems })
+  if (!pieces || typeof pieces !== 'object' || Array.isArray(pieces))
+    return issue('Piece readings are required.')
   const ids = Object.keys(pieces)
-  if (!ids.length || ids.some((id) => !(/^[1-9]\d*$/.test(id) && +id <= record.qty)))
-    return 'Check piece numbers and quantities.'
+  if (!ids.length) return issue('Enter an actual reading and select a result for each parameter.', 1)
+  if (ids.some((id) => !(/^[1-9]\d*$/.test(id) && +id <= record.qty)))
+    return issue(`Choose a piece number from 1 to ${record.qty}.`)
   if (Object.keys(record.inspection?.pieces || {}).some((id) => !Object.hasOwn(pieces, id)))
-    return 'Previously inspected pieces are missing.'
-  if (summary(record, pieces).total !== ids.length)
-    return 'Complete every started piece and resolve out-of-tolerance OK readings.'
-  if (bulk && ids.length !== record.qty) return 'Inspect all pieces before clearing.'
+    return issue('Previously inspected pieces are missing. Reopen the routecard to review the saved readings.')
+  const params = plan(record)
+  for (const id of ids) {
+    const rows = pieces[id]
+    if (!Array.isArray(rows) || rows.length !== params.length)
+      return issue('The readings do not match the inspection plan. Review the parameters for this piece.', +id)
+    const problems = new Map()
+    params.forEach((p, index) => {
+      const reason = rowProblem(rows[index], p)
+      if (!reason) return
+      if (!problems.has(reason)) problems.set(reason, { reason, index, names: [] })
+      problems.get(reason).names.push(p.name)
+    })
+    if (problems.size) {
+      const details = [...problems.values()]
+      return issue(details.map(p => p.names.join(', ') + ' - ' + p.reason).join(' '), +id, details)
+    }
+  }
+  if (bulk && ids.length !== record.qty) {
+    let first = 1
+    while (Object.hasOwn(pieces, first)) first++
+    return issue(`Only ${ids.length} of ${record.qty} pieces are complete. Inspect all pieces before saving multiple routecards together.`, first)
+  }
+}
+
+// The server expects a string on failure and undefined on success.
+export function validate(record, pieces, bulk) {
+  const issue = inspectionIssue(record, pieces, bulk)
+  if (issue) return issue.piece ? `Piece ${issue.piece} - ${issue.message}` : issue.message
 }

@@ -1,9 +1,27 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { plan, summary, validate, validReading } from '../src/quality-inspections/checks.mjs'
+import { inspectionIssue, plan, summary, validate, validReading } from '../src/quality-inspections/checks.mjs'
 const record = { componentNo: 'FL-1180', qty: 3 }
 const params = plan(record)
 const ok = params.map((p) => ({ value: String(p.value), method: p.method, result: 'OK' }))
+test('save feedback identifies the first incomplete piece and groups missing readings', () => {
+  const rows = ok.map(row => ({ ...row, result: '', value: '' }))
+  rows[0].value = '93'
+  rows[1].value = '24'
+  const issue = inspectionIssue(record, { 1: ok, 2: rows })
+  assert.equal(issue.piece, 2)
+  assert.equal(issue.problems.length, 3)
+  assert.match(issue.problems[0].reason, /93.*90.*0\.05 mm/)
+  assert.match(issue.problems[1].reason, /Select OK/)
+  assert.deepEqual(issue.problems[2].names, params.slice(2).map(p => p.name))
+  assert.match(validate(record, { 2: rows }), /Piece 2.*Outside diameter/)
+})
+
+test('bulk feedback points to the first missing piece and distinguishes missing defect details', () => {
+  assert.equal(inspectionIssue(record, { 1: ok, 3: ok }, true).piece, 2)
+  const row = { ...ok[0], result: 'Rejection', defect: { qty: 1, type: 'Material', remarks: 'Void' } }
+  assert.match(validate(record, { 1: [row, ...ok.slice(1)] }), /Root Cause/)
+})
 test('limits are inclusive, invalid readings and missing defect details block save', () => {
   assert.ok(validReading('89.95', params[0]))
   assert.ok(validReading('90.05', params[0]))
