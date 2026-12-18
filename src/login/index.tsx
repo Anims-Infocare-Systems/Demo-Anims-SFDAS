@@ -22,7 +22,7 @@ type Props = Partial<typeof args> & {
 
 function employeeLabel(emp: Employee) {
   const roles = [hasProductionAccess(emp) && 'Operator', hasQualityAccess(emp) && 'Quality']
-  return `${emp.id} Â· ${emp.name} (${roles.filter(Boolean).join(', ')})`
+  return `${emp.id} · ${emp.name} (${roles.filter(Boolean).join(', ')})`
 }
 
 const DEMO_CODE = '0000'
@@ -310,7 +310,7 @@ export default function Login(props: Props) {
                       className="flex items-center justify-center gap-1.5 text-[13px] font-bold text-ok"
                     >
                       <CheckCircle2 className="size-4" aria-hidden="true" />
-                      PIN verified â€” signing inâ€¦
+                      PIN verified — signing in…
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -378,7 +378,7 @@ export default function Login(props: Props) {
             <Button type="button" onClick={() => { cancelPinTimer(); onCancel() }} className="mt-5 w-full short:mt-3">Cancel</Button>
           ) : (
             <Button type="submit" variant="primary" size="lg" loading={signingIn} icon={<LogIn className="size-5" />} className="mt-5 w-full short:mt-3">
-              {signingIn ? 'Signing inâ€¦' : 'Login'}
+              {signingIn ? 'Signing in…' : 'Login'}
             </Button>
           )}
         </form>

@@ -127,7 +127,7 @@ export default function QualityInspectionList(props: Props) {
                   setQuery(e.target.value)
                   setPage(1)
                 }}
-                placeholder="Search machine, part, process, userâ€¦"
+                placeholder="Search machine, part, process, user…"
                 aria-label="Search pending records"
                 className="h-10 pl-9 pr-9 text-[14.5px] short:h-9"
               />
@@ -147,7 +147,7 @@ export default function QualityInspectionList(props: Props) {
             </div>
 
             <span className="text-[13.5px] font-semibold text-ink-3 tabular-nums">
-              {QUALITY_MODULES.find((m) => m.id === module)?.label} Â· {rows.length} pending record{rows.length === 1 ? '' : 's'}
+              {QUALITY_MODULES.find((m) => m.id === module)?.label} · {rows.length} pending record{rows.length === 1 ? '' : 's'}
             </span>
           </div>
 
@@ -225,7 +225,7 @@ export default function QualityInspectionList(props: Props) {
           <div className="flex h-11 shrink-0 items-center justify-between border-t border-line pt-2">
             <span className="text-[13px] font-semibold text-ink-3 tabular-nums">
               {rows.length
-                ? `Showing ${(current - 1) * PAGE_SIZE + 1}â€“${Math.min(current * PAGE_SIZE, rows.length)} of ${rows.length}`
+                ? `Showing ${(current - 1) * PAGE_SIZE + 1}–${Math.min(current * PAGE_SIZE, rows.length)} of ${rows.length}`
                 : '0 entries'}
             </span>
             <div className="flex items-center gap-1.5">
