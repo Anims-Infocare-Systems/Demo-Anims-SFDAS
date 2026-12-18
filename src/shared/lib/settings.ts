@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 const BLUE_THEME_KEY = 'anims-bms.blueTheme'
 const KEYBOARD_STORAGE_KEY = 'anims-bms.virtualKeyboard'
 const KEYPAD_STORAGE_KEY = 'anims-bms.numericKeypad'
+const FULLSCREEN_STORAGE_KEY = 'anims-bms.fullscreen'
 
 type Theme = 'default' | 'blue'
 
@@ -11,14 +12,27 @@ type SettingsState = {
   virtualKeyboard: boolean
   numericKeypad: boolean
   pinLogin: boolean
+  fullscreen: boolean
+  fullscreenSupported: boolean
   modalOpen: boolean
 }
 
-function readFlag(key: string): boolean {
+type FullscreenDocument = Document & {
+  webkitFullscreenElement?: Element | null
+  webkitExitFullscreen?: () => Promise<void> | void
+}
+
+type FullscreenElement = HTMLElement & {
+  webkitRequestFullscreen?: () => Promise<void> | void
+}
+
+function readFlag(key: string, fallback = false): boolean {
   try {
-    return localStorage.getItem(key) === 'true'
+    const value = localStorage.getItem(key)
+    if (value === null) return fallback
+    return value === 'true'
   } catch {
-    return false
+    return fallback
   }
 }
 
@@ -32,12 +46,55 @@ function readTheme(): Theme {
   }
 }
 
+function getFullscreenElement(): Element | null {
+  if (typeof document === 'undefined') return null
+  const doc = document as FullscreenDocument
+  return document.fullscreenElement ?? doc.webkitFullscreenElement ?? null
+}
+
+function isFullscreenSupported(): boolean {
+  if (typeof document === 'undefined') return false
+  const root = document.documentElement as FullscreenElement
+  return Boolean(root.requestFullscreen || root.webkitRequestFullscreen)
+}
+
+export async function requestAppFullscreen(): Promise<boolean> {
+  if (typeof document === 'undefined' || getFullscreenElement()) return Boolean(getFullscreenElement())
+  const root = document.documentElement as FullscreenElement
+  try {
+    if (root.requestFullscreen) {
+      await root.requestFullscreen()
+      return true
+    }
+    if (root.webkitRequestFullscreen) {
+      await root.webkitRequestFullscreen()
+      return true
+    }
+  } catch {
+    // Browsers may block requestFullscreen outside a user gesture.
+  }
+  return false
+}
+
+export async function exitAppFullscreen(): Promise<void> {
+  if (typeof document === 'undefined' || !getFullscreenElement()) return
+  const doc = document as FullscreenDocument
+  try {
+    if (document.exitFullscreen) await document.exitFullscreen()
+    else if (doc.webkitExitFullscreen) await doc.webkitExitFullscreen()
+  } catch {
+    // Ignore exit errors if document is no longer active.
+  }
+}
+
 let state: SettingsState = {
   theme: readTheme(),
   virtualKeyboard: readFlag(KEYBOARD_STORAGE_KEY),
   numericKeypad: readFlag(KEYPAD_STORAGE_KEY),
   // Password mode is temporary. Each fresh app load starts with PIN login.
   pinLogin: true,
+  fullscreen: Boolean(getFullscreenElement()),
+  fullscreenSupported: isFullscreenSupported(),
   modalOpen: false,
 }
 
@@ -57,6 +114,41 @@ function applyTheme(theme: Theme) {
 }
 
 applyTheme(state.theme)
+
+let fullscreenInitialized = false
+
+export function initDefaultFullscreen(): void {
+  if (fullscreenInitialized || typeof window === 'undefined' || typeof document === 'undefined') return
+  fullscreenInitialized = true
+
+  const syncFullscreen = () => {
+    emit({ ...state, fullscreen: Boolean(getFullscreenElement()) })
+  }
+
+  document.addEventListener('fullscreenchange', syncFullscreen)
+  document.addEventListener('webkitfullscreenchange', syncFullscreen)
+
+  if (!readFlag(FULLSCREEN_STORAGE_KEY, true) || !isFullscreenSupported() || getFullscreenElement()) {
+    return
+  }
+
+  // Attempt immediately (succeeds in permissive/kiosk environments), then fall back
+  // to the first user gesture so standard browsers enter fullscreen automatically.
+  void requestAppFullscreen().then((entered) => {
+    if (entered || getFullscreenElement()) return
+
+    const onFirstGesture = () => {
+      window.removeEventListener('click', onFirstGesture, true)
+      window.removeEventListener('keydown', onFirstGesture, true)
+      if (readFlag(FULLSCREEN_STORAGE_KEY, true)) {
+        void requestAppFullscreen()
+      }
+    }
+
+    window.addEventListener('click', onFirstGesture, { capture: true, once: true })
+    window.addEventListener('keydown', onFirstGesture, { capture: true, once: true })
+  })
+}
 
 // The tablet preview and its embedded application share the same preference.
 window.addEventListener('storage', (event) => {
@@ -96,6 +188,17 @@ export function setNumericKeypadEnabled(enabled: boolean) {
 
 export function setPinLoginEnabled(enabled: boolean) {
   emit({ ...state, pinLogin: enabled })
+}
+
+export async function setFullscreenEnabled(enabled: boolean) {
+  try {
+    localStorage.setItem(FULLSCREEN_STORAGE_KEY, String(enabled))
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
+  if (enabled) await requestAppFullscreen()
+  else await exitAppFullscreen()
+  emit({ ...state, fullscreen: Boolean(getFullscreenElement()) })
 }
 
 export function openSettingsModal() {

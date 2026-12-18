@@ -1,9 +1,10 @@
 import React from 'react'
-import { Calculator, Download, KeyRound, Keyboard, Palette, RotateCcw, X } from 'lucide-react'
+import { Calculator, Download, KeyRound, Keyboard, Maximize2, Palette, RotateCcw, X } from 'lucide-react'
 
 import { Modal } from './Modal'
 import {
   closeSettingsModal,
+  setFullscreenEnabled,
   setTheme,
   setNumericKeypadEnabled,
   setPinLoginEnabled,
@@ -16,7 +17,7 @@ import { showToast } from './Toast'
 
 /** Application settings modal accessed from the top-right navigation menu. */
 export function SettingsModal() {
-  const { modalOpen, virtualKeyboard, numericKeypad, pinLogin, theme } = useSettings()
+  const { modalOpen, virtualKeyboard, numericKeypad, pinLogin, fullscreen, fullscreenSupported, theme } = useSettings()
   const { canInstall, isStandalone } = usePwaStatus()
 
   return (
@@ -69,6 +70,17 @@ export function SettingsModal() {
           ariaLabel="Enable Blue Theme"
           onToggle={() => setTheme(theme === 'blue' ? 'default' : 'blue')}
         />
+
+        {fullscreenSupported && (
+          <SettingToggle
+            icon={<Maximize2 className="size-6" aria-hidden="true" />}
+            title="Full Screen"
+            description="Run Anims SFDAS in full-screen mode across the display."
+            checked={fullscreen}
+            ariaLabel="Toggle Full Screen"
+            onToggle={() => { void setFullscreenEnabled(!fullscreen) }}
+          />
+        )}
 
         {canInstall && !isStandalone && (
           <SettingAction

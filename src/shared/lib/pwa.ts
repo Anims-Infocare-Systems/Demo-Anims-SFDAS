@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { registerSW } from 'virtual:pwa-register'
 
 import { showToast } from '../components/Toast'
+import { initDefaultFullscreen } from './settings'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -40,6 +41,7 @@ function emit(patch: Partial<PwaSnapshot>) {
 export function initPwa(): void {
   if (initialized || typeof window === 'undefined') return
   initialized = true
+  initDefaultFullscreen()
 
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault()
