@@ -42,7 +42,7 @@ export function Header({ menu, employee = EMPLOYEE, onSignOut, active, onNavigat
     weekday: 'short', day: '2-digit', month: 'short', year: 'numeric',
   })
   return (
-    <header className="relative z-20 grid h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 bg-chrome pl-3 pr-1 text-white sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:px-4 lg:px-5">
+    <header className="relative z-20 grid min-h-14 shrink-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 bg-chrome pt-[env(safe-area-inset-top)] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.25rem,env(safe-area-inset-right))] text-white sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:pl-[max(1rem,env(safe-area-inset-left))] sm:pr-[max(1rem,env(safe-area-inset-right))] lg:pl-[max(1.25rem,env(safe-area-inset-left))] lg:pr-[max(1.25rem,env(safe-area-inset-right))]">
       <div className="flex min-w-0 items-center gap-2.5">
         <img src="/anims-logo.jpg" alt="ANIMS SFDAS" className="size-8 shrink-0 rounded-lg bg-white object-contain p-0.5" />
         <div className="min-w-0 leading-tight">

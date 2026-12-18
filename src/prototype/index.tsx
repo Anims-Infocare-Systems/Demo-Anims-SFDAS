@@ -1,5 +1,5 @@
 import { screenVariants } from '../shared/lib/motion'
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useIsPresent, useReducedMotion, type Variants } from 'framer-motion'
 
 import Login from '../login'
@@ -11,6 +11,7 @@ import QualityInspectionList from '../quality-inspections'
 import { QualityVisit, type NavId } from '../shared/components/HeaderNavigation'
 import { showToast } from '../shared/components/Toast'
 import { DEMO_SETUP, EMPLOYEE, SEED_RECORDS, SHIFTS, employeeById, hasProductionAccess, hasQualityAccess, type Employee, type ModuleId, type ProductionRecord, type SetupValues } from '../shared/data/mock'
+import { loadPersistedState, resolveSignedInEmployee, savePersistedState, subscribeResetData, type ActiveSessionMap } from '../shared/lib/storage'
 import { formatTime12, todayISO } from '../shared/lib/time'
 
 const LOGIN = 'login'
@@ -88,22 +89,53 @@ type Props = Partial<typeof args> & { start?: string }
 export default function AnimsBms(props: Props) {
   const { allowDateSelection, start } = { ...args, ...props }
   const reduce = !!useReducedMotion()
-  const [{ step, dir }, setNav] = useState<{ step: string; dir: number }>(() => ({
-    step: start ?? LOGIN,
-    dir: 1,
-  }))
-  const [sessionDate, setSessionDate] = useState(todayISO)
-  const [module, setModule] = useState<ModuleId>(DEMO_SETUP.module)
+  const [initial] = useState(loadPersistedState)
+  const restoredEmployee = resolveSignedInEmployee(initial.currentEmployeeId)
+  const [{ step, dir }, setNav] = useState<{ step: string; dir: number }>(() => {
+    if (start) return { step: start, dir: 1 }
+    if (restoredEmployee) {
+      return {
+        step: hasQualityAccess(restoredEmployee) && !hasProductionAccess(restoredEmployee) ? QUALITY : HOME,
+        dir: 1,
+      }
+    }
+    return { step: LOGIN, dir: 1 }
+  })
+  const [sessionDate, setSessionDate] = useState(() => initial.sessionDate ?? todayISO())
+  const [module, setModule] = useState<ModuleId>(() => initial.module ?? DEMO_SETUP.module)
   const [selectedMachine, setSelectedMachine] = useState<string>()
   const [hasModule, setHasModule] = useState(false)
   const [setup, setSetup] = useState<SetupValues | null>(null)
-  const [records, setRecords] = useState<ProductionRecord[]>(SEED_RECORDS)
+  const [records, setRecords] = useState<ProductionRecord[]>(() => initial.records)
   const [activeNo, setActiveNo] = useState<string | undefined>(undefined)
   const [modal, setModal] = useState<Modal>('none')
-  const [currentEmployee, setCurrentEmployee] = useState<Employee>(EMPLOYEE)
+  const [currentEmployee, setCurrentEmployee] = useState<Employee>(() => restoredEmployee ?? EMPLOYEE)
+  const [signedIn, setSignedIn] = useState(() => Boolean(restoredEmployee))
   const [visit, setVisit] = useState<'pin' | Employee | null>(null)
   const [confirmOperator, setConfirmOperator] = useState(false)
-  const [activeSessions, setActiveSessions] = useState<Record<string, { setup: SetupValues; module: ModuleId; recorded: ClearedEntry[] }>>({})
+  const [activeSessions, setActiveSessions] = useState<ActiveSessionMap>(() => initial.activeSessions)
+
+  useEffect(() => {
+    savePersistedState({
+      records,
+      activeSessions,
+      currentEmployeeId: signedIn ? currentEmployee.id : null,
+      sessionDate,
+      module,
+    })
+  }, [records, activeSessions, signedIn, currentEmployee.id, sessionDate, module])
+
+  useEffect(() => {
+    return subscribeResetData(() => {
+      setRecords(SEED_RECORDS)
+      setActiveSessions({})
+      setSetup(null)
+      setSelectedMachine(undefined)
+      setActiveNo(undefined)
+      setModal('none')
+      setNav((prev) => (prev.step === SETUP || prev.step === SUMMARY ? { step: HOME, dir: -1 } : prev))
+    })
+  }, [])
 
   const active = records.find((r) => r.entryNo === activeNo)
   const effectiveSetup = setup ?? { ...DEMO_SETUP, date: sessionDate }
@@ -125,6 +157,7 @@ export default function AnimsBms(props: Props) {
       setSelectedMachine(undefined)
       setHasModule(false)
       setActiveNo(undefined)
+      setSignedIn(false)
       return go(LOGIN, -1)
     }
     if (id === 'quality') {
@@ -165,7 +198,10 @@ export default function AnimsBms(props: Props) {
     const inspector = employeeById(id)
     if (!inspector || !hasQualityAccess(inspector)) throw new Error('Select a Quality employee.')
     if (visit === 'pin') setVisit(inspector)
-    else setCurrentEmployee(inspector)
+    else {
+      setCurrentEmployee(inspector)
+      setSignedIn(true)
+    }
   }
 
   const renderQuality = (inspector: Employee) => {
@@ -312,6 +348,7 @@ export default function AnimsBms(props: Props) {
             const operator = employeeById(id)
             if (!operator || !hasProductionAccess(operator)) throw new Error('Select a Production employee.')
             setCurrentEmployee(operator)
+            setSignedIn(true)
             setSessionDate(todayISO())
             setActiveNo(undefined)
             go(HOME, -1)
@@ -330,6 +367,7 @@ export default function AnimsBms(props: Props) {
         onLogin={(userId) => {
           const emp = employeeById(userId) ?? EMPLOYEE
           setCurrentEmployee(emp)
+          setSignedIn(true)
           setSessionDate(todayISO())
           go(hasQualityAccess(emp) && !hasProductionAccess(emp) ? QUALITY : HOME, 1)
         }}

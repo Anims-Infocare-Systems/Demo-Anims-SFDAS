@@ -1,5 +1,5 @@
 import React from 'react'
-import { Calculator, KeyRound, Keyboard, Palette, X } from 'lucide-react'
+import { Calculator, Download, KeyRound, Keyboard, Palette, RefreshCw, RotateCcw, X } from 'lucide-react'
 
 import { Modal } from './Modal'
 import {
@@ -10,10 +10,14 @@ import {
   setVirtualKeyboardEnabled,
   useSettings,
 } from '../lib/settings'
+import { applyPwaUpdate, promptPwaInstall, usePwaStatus } from '../lib/pwa'
+import { resetPersistedState } from '../lib/storage'
+import { showToast } from './Toast'
 
 /** Application settings modal accessed from the top-right navigation menu. */
 export function SettingsModal() {
   const { modalOpen, virtualKeyboard, numericKeypad, pinLogin, theme } = useSettings()
+  const { canInstall, isStandalone, needRefresh } = usePwaStatus()
 
   return (
     <Modal open={modalOpen} onDismiss={closeSettingsModal} className="max-w-[460px]">
@@ -65,8 +69,74 @@ export function SettingsModal() {
           ariaLabel="Enable Blue Theme"
           onToggle={() => setTheme(theme === 'blue' ? 'default' : 'blue')}
         />
+
+        {canInstall && !isStandalone && (
+          <SettingAction
+            icon={<Download className="size-6" aria-hidden="true" />}
+            title="Install App"
+            description="Add ANIMS SFDAS to your home screen for full-screen offline use."
+            actionLabel="Install"
+            onAction={() => { void promptPwaInstall() }}
+          />
+        )}
+
+        {needRefresh && (
+          <SettingAction
+            icon={<RefreshCw className="size-6" aria-hidden="true" />}
+            title="Update Available"
+            description="A newer offline version is ready to apply."
+            actionLabel="Update"
+            onAction={() => { void applyPwaUpdate() }}
+          />
+        )}
+
+        <SettingAction
+          icon={<RotateCcw className="size-6" aria-hidden="true" />}
+          title="Reset Local Data"
+          description="Clear saved shift sessions and restore initial inspection records."
+          actionLabel="Reset"
+          onAction={() => {
+            resetPersistedState()
+            closeSettingsModal()
+            showToast('Local production and inspection data restored.')
+          }}
+        />
       </div>
     </Modal>
+  )
+}
+
+function SettingAction({
+  icon,
+  title,
+  description,
+  actionLabel,
+  onAction,
+}: {
+  icon: React.ReactNode
+  title: string
+  description: string
+  actionLabel: string
+  onAction: () => void
+}) {
+  return (
+    <div className="flex items-center justify-between gap-4 rounded-xl border border-line bg-surface-2/60 p-4">
+      <div className="flex min-w-0 items-start gap-3">
+        <div className="flex size-11 shrink-0 items-center justify-center text-accent">{icon}</div>
+        <div className="min-w-0">
+          <div className="text-[15px] font-bold text-ink">{title}</div>
+          <p className="mt-0.5 text-[13px] font-medium text-ink-3">{description}</p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={onAction}
+        className="inline-flex h-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line-strong bg-surface px-3.5 text-[13px] font-bold text-ink transition-colors duration-150 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        {actionLabel}
+      </button>
+    </div>
   )
 }
 

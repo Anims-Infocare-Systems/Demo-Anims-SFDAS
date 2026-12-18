@@ -52,6 +52,8 @@ function applyTheme(theme: Theme) {
   const root = document.documentElement
   if (theme === 'default') root.removeAttribute('data-blue-theme')
   else root.setAttribute('data-blue-theme', theme)
+  const meta = document.querySelector('meta[name="theme-color"]')
+  if (meta) meta.setAttribute('content', theme === 'blue' ? '#011E3D' : '#1A1A1A')
 }
 
 applyTheme(state.theme)
