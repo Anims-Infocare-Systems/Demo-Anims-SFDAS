@@ -9,7 +9,7 @@ export function Logo({ tone = 'light', subtitle = true, subtitleClassName = 'sm:
       <img
         src="/anims-logo.jpg"
         alt="ANIMS SFDAS logo"
-        className="size-9 shrink-0 rounded-[9px] bg-white object-contain p-0.5"
+        className="size-10 shrink-0 rounded-[9px] bg-white object-contain p-0.5"
       />
       <div className="min-w-0 leading-tight">
         <div className={`whitespace-nowrap text-[16px] font-extrabold tracking-tight ${text}`}>ANIMS SFDAS</div>
@@ -20,3 +20,4 @@ export function Logo({ tone = 'light', subtitle = true, subtitleClassName = 'sm:
     </div>
   )
 }
+ 
